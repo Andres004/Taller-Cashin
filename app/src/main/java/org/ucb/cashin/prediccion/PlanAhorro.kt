@@ -123,11 +123,27 @@ fun planificarAhorro(
     val ahorradoAhora = ahorradoDesde(aportes, inicioDelPeriodo(cadenciaProvisional(avance, faltante, maximo, hoy), hoy), hoy)
     val base = faltante + ahorradoAhora
     val teniaFecha = avance.fechaLimite != null
+    val ritmo = if (teniaFecha) maximo else ritmoSinFecha(aportes, maximo)
     val calendario = conFechaLimite(avance.fechaLimite, base, capacidad, maximo, hoy)
-        ?: porRitmo(base, if (teniaFecha) maximo else ritmoSinFecha(aportes, maximo), capacidad, teniaFecha, hoy)
+        ?: porRitmo(base, ritmo, capacidad, teniaFecha, hoy)
 
     val ahorradoEnPeriodo = ahorradoDesde(aportes, inicioDelPeriodo(calendario.cadencia, hoy), hoy)
     val hechos = pasosHechos(aportes, inicioDelPeriodo(calendario.cadencia, hoy))
+
+    // Ya cumplió (o pasó) el paso de este periodo: queda hecho con todo lo que ahorró,
+    // y lo que falta se reparte de nuevo desde el periodo siguiente.
+    val cumplioElPeriodo = ahorradoEnPeriodo.signum() > 0 && ahorradoEnPeriodo >= calendario.paso && calendario.cortes.size > 1
+    if (cumplioElPeriodo) {
+        val corteActual = calendario.cortes.first()
+        val desde = corteActual.plusDays(1)
+        val nuevo = conFechaLimite(avance.fechaLimite, faltante, capacidad, maximo, desde)
+            ?: porRitmo(faltante, ritmo, capacidad, teniaFecha, desde)
+        val acumulado = avance.totalAhorrado.setScale(2, RoundingMode.HALF_UP)
+        val hecho = PasoAhorro(hechos.size + 1, corteActual, ahorradoEnPeriodo, acumulado, EstadoPaso.COMPLETADO, esMeta = false)
+        val pasos = armarPasos(hechos + hecho, nuevo, faltante, CERO, avance.totalAhorrado)
+        return PlanAhorro(nuevo.estado, nuevo.cadencia, nuevo.mesesPorPaso, nuevo.paso, pasos, pasos.lastOrNull()?.fecha)
+    }
+
     val pasos = armarPasos(hechos, calendario, faltante, ahorradoEnPeriodo, avance.totalAhorrado)
     return PlanAhorro(
         estado = calendario.estado,
@@ -317,15 +333,8 @@ private fun armarPasos(
     val pasos = hechos.toMutableList()
     var restante = faltante
     var acumulado = totalAhorrado.setScale(2, RoundingMode.HALF_UP)
-    var cortes = calendario.cortes
-    var pendienteDelActual = (calendario.paso - ahorradoEnPeriodo).max(CERO)
-
-    // Ya cumplió el paso de este periodo: queda hecho y el actual es el siguiente.
-    if (pendienteDelActual.signum() == 0 && ahorradoEnPeriodo.signum() > 0 && cortes.size > 1) {
-        pasos += PasoAhorro(pasos.size + 1, cortes.first(), ahorradoEnPeriodo, acumulado, EstadoPaso.COMPLETADO, esMeta = false)
-        cortes = cortes.drop(1)
-        pendienteDelActual = calendario.paso
-    }
+    val cortes = calendario.cortes
+    val pendienteDelActual = (calendario.paso - ahorradoEnPeriodo).max(CERO)
 
     cortes.forEachIndexed { i, corte ->
         val esUltimo = i == cortes.lastIndex
@@ -347,6 +356,13 @@ private fun armarPasos(
             )
         }
     }
+    // Nunca un paso de Bs 0: si lo que falta se cubrió antes, la meta es el último paso con monto.
+    val ultimo = pasos.lastOrNull()
+    if (ultimo != null && ultimo.estado != EstadoPaso.COMPLETADO && ultimo.monto.signum() == 0) {
+        pasos.removeAt(pasos.lastIndex)
+        val previo = pasos.lastOrNull()
+        if (previo != null && previo.estado != EstadoPaso.COMPLETADO) pasos[pasos.lastIndex] = previo.copy(esMeta = true)
+    }
     return pasos
 }
 
@@ -366,8 +382,14 @@ private fun planSimbolico(
     var acumulado = avance.totalAhorrado.setScale(2, RoundingMode.HALF_UP)
     var corte = finDeMes(YearMonth.from(hoy))
     val pasos = hechos.toMutableList()
+    // Si ya cumplió el paso de este mes, queda hecho con lo que ahorró y el camino sigue desde el próximo.
+    val cumplioElMes = ahorrado.signum() > 0 && ahorrado >= paso
+    if (cumplioElMes) {
+        pasos += PasoAhorro(pasos.size + 1, corte, ahorrado, acumulado, EstadoPaso.COMPLETADO, esMeta = false)
+        corte = finDeMes(YearMonth.from(corte).plusMonths(1))
+    }
     repeat(PASOS_SIMBOLICOS) { i ->
-        val monto = (if (i == 0) (paso - ahorrado).max(CERO) else paso).min(restante)
+        val monto = (if (i == 0 && !cumplioElMes) (paso - ahorrado).max(CERO) else paso).min(restante)
         if (monto.signum() > 0) {
             restante -= monto
             acumulado += monto
@@ -383,4 +405,181 @@ private fun planSimbolico(
         corte = finDeMes(YearMonth.from(corte).plusMonths(1))
     }
     return PlanAhorro(EstadoPlan.SIN_MARGEN, CadenciaPlan.MENSUAL, 1, paso, pasos, null)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Camino fijo: se arma una sola vez, se guarda con la meta y los ahorros lo van llenando en orden,
+// como las lecciones de Duolingo. Así el camino no cambia cada vez que se abre la meta.
+// ---------------------------------------------------------------------------------------------
+
+private const val PASOS_VISIBLES_SIMBOLICOS = 6
+
+/**
+ * El camino guardado de una meta. Los montos de cada paso salen de [paso]; el último completa lo que falta.
+ * Las fechas salen de [primerCorte]; desde [reinicioIndice] siguen desde [reinicioCorte] si el camino se corrió.
+ */
+data class CaminoGuardado(
+    val paso: BigDecimal,
+    val cadencia: CadenciaPlan,
+    val mesesPorPaso: Int,
+    val primerCorte: LocalDate,
+    /** Lo que ya estaba ahorrado cuando se armó el camino: los pasos cuentan desde ahí. */
+    val ahorradoInicial: BigDecimal,
+    /** Monto objetivo y fecha límite con que se armó: si la meta se edita, el camino se arma de nuevo. */
+    val objetivo: BigDecimal,
+    val fechaLimite: LocalDate?,
+    val estado: EstadoPlan,
+    val reinicioIndice: Int = 0,
+    val reinicioCorte: LocalDate? = null,
+)
+
+/** El camino sigue sirviendo mientras la meta tenga el mismo objetivo y la misma fecha límite. */
+fun CaminoGuardado.vigentePara(avance: AvanceMeta): Boolean =
+    objetivo.compareTo(avance.montoObjetivo) == 0 && fechaLimite == avance.fechaLimite
+
+/**
+ * Arma el camino de una meta. Null si todavía no hay datos para pedir montos o si ya llegó al objetivo.
+ * - Con fecha límite: todos los pasos terminan en esa fecha, aunque pida más de lo que permiten los ingresos.
+ * - Sin fecha: al ritmo posible; si casi no hay margen, pasos simbólicos.
+ */
+fun crearCamino(
+    avance: AvanceMeta,
+    aportes: List<AporteMeta>,
+    pronosticoIngresos: Pronostico,
+    pronosticoGastos: Pronostico,
+    desglose: DesgloseGastos?,
+    hoy: LocalDate,
+): CaminoGuardado? {
+    val faltante = (avance.montoObjetivo - avance.totalAhorrado).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP)
+    if (faltante.signum() == 0) return null
+    val ingresos = pronosticoIngresos.esperado
+    val sinDatos = pronosticoIngresos.confianza == Confianza.SIN_DATOS ||
+        pronosticoGastos.confianza == Confianza.SIN_DATOS ||
+        ingresos.signum() <= 0
+    if (sinDatos) return null
+
+    val capacidad = capacidadDeAhorro(ingresos, pronosticoGastos.esperado, desglose)
+    val maximo = (capacidad + (desglose?.margenRecortable ?: BigDecimal.ZERO)).max(BigDecimal.ZERO)
+    val fecha = avance.fechaLimite
+    val calendario = when {
+        fecha != null && fecha.isAfter(hoy) -> calendarioHastaFecha(fecha, faltante, capacidad, maximo, hoy)
+        fecha != null -> Calendario(EstadoPlan.NO_LLEGA_A_FECHA, CadenciaPlan.SEMANAL, 1, faltante, listOf(fecha))
+        maximo < MINIMO_CON_MARGEN -> {
+            val paso = aMultiplo((ingresos * PARTE_DEL_INGRESO_SIMBOLICA).min(MINIMO_CON_MARGEN).max(SIMBOLICO_MINIMO)).min(faltante)
+            Calendario(EstadoPlan.SIN_MARGEN, CadenciaPlan.MENSUAL, 1, paso, listOf(finDeMes(YearMonth.from(hoy))))
+        }
+        else -> porRitmo(faltante, ritmoSinFecha(aportes, maximo), capacidad, false, hoy)
+    }
+    return CaminoGuardado(
+        paso = calendario.paso,
+        cadencia = calendario.cadencia,
+        mesesPorPaso = calendario.mesesPorPaso,
+        primerCorte = calendario.cortes.first(),
+        ahorradoInicial = avance.totalAhorrado.setScale(2, RoundingMode.HALF_UP),
+        objetivo = avance.montoObjetivo.setScale(2, RoundingMode.HALF_UP),
+        fechaLimite = fecha,
+        estado = calendario.estado,
+    )
+}
+
+/** Hasta la fecha límite, siempre. El estado dice si alcanza, si necesita recortar o si pide más de lo posible. */
+private fun calendarioHastaFecha(fecha: LocalDate, base: BigDecimal, capacidad: BigDecimal, maximo: BigDecimal, hoy: LocalDate): Calendario {
+    val cadencia = cadenciaPara(ChronoUnit.DAYS.between(hoy, fecha))
+    val meses = mesesPorPasoHasta(cadencia, fecha, hoy)
+    val cortes = cortesHasta(cadencia, meses, fecha, hoy)
+    val necesario = base.divide(BigDecimal.valueOf(cortes.size.toLong()), 2, RoundingMode.CEILING)
+    val estado = when {
+        necesario <= montoDelPeriodo(capacidad.max(BigDecimal.ZERO), cadencia, meses) -> EstadoPlan.ALCANZA
+        necesario <= montoDelPeriodo(maximo, cadencia, meses) -> EstadoPlan.CON_RECORTE
+        else -> EstadoPlan.NO_LLEGA_A_FECHA
+    }
+    return Calendario(estado, cadencia, meses, aMultiplo(necesario).max(MULTIPLO).min(base), cortes)
+}
+
+/** Fechas de cada paso del camino guardado. */
+private fun CaminoGuardado.fechas(): List<LocalDate> {
+    val base = objetivo - ahorradoInicial
+    val siguiente = { corte: LocalDate -> siguienteCorte(cadencia, mesesPorPaso, corte) }
+    val fecha = fechaLimite
+    if (fecha != null) {
+        if (!primerCorte.isBefore(fecha)) return listOf(fecha)
+        val cortes = generateSequence(primerCorte, siguiente).takeWhile { it < fecha }.toMutableList()
+        if (ChronoUnit.DAYS.between(cortes.last(), fecha) < DIAS_PARA_UNIR_ULTIMO_PASO) cortes.removeAt(cortes.lastIndex)
+        return cortes + fecha
+    }
+    val cantidad = base.divide(paso, 0, RoundingMode.CEILING).toInt().coerceAtLeast(1)
+    val reinicio = reinicioCorte
+    return List(cantidad) { i ->
+        if (reinicio != null && i >= reinicioIndice) {
+            generateSequence(reinicio, siguiente).elementAt(i - reinicioIndice)
+        } else {
+            generateSequence(primerCorte, siguiente).elementAt(i)
+        }
+    }
+}
+
+/** Cuánto pide cada paso: el mismo monto, y el último completa justo lo que falta. */
+private fun CaminoGuardado.montos(cantidad: Int): List<BigDecimal> {
+    val base = (objetivo - ahorradoInicial).setScale(2, RoundingMode.HALF_UP)
+    return List(cantidad) { i ->
+        if (i == cantidad - 1) base - paso * BigDecimal.valueOf((cantidad - 1).toLong()) else paso.setScale(2, RoundingMode.HALF_UP)
+    }
+}
+
+/**
+ * Sin fecha límite, si se venció el paso actual sin completarlo, las fechas desde ese paso se corren
+ * hasta el próximo periodo. Lo ya completado no cambia. Con fecha límite nunca se mueve.
+ */
+fun CaminoGuardado.alDia(totalAhorrado: BigDecimal, hoy: LocalDate): CaminoGuardado {
+    if (fechaLimite != null) return this
+    val fechas = fechas()
+    val actual = indiceActual(totalAhorrado, fechas.size) ?: return this
+    if (!fechas[actual].isBefore(hoy)) return this
+    return copy(reinicioIndice = actual, reinicioCorte = primerCorte(cadencia, mesesPorPaso, hoy))
+}
+
+private fun CaminoGuardado.indiceActual(totalAhorrado: BigDecimal, cantidad: Int): Int? {
+    val avance = totalAhorrado - ahorradoInicial
+    var umbral = BigDecimal.ZERO
+    montos(cantidad).forEachIndexed { i, monto ->
+        umbral += monto
+        if (avance < umbral) return i
+    }
+    return null
+}
+
+/** Los pasos del camino guardado según lo ahorrado: los primeros se llenan antes, como lecciones. */
+fun CaminoGuardado.camino(totalAhorrado: BigDecimal, hoy: LocalDate): PlanAhorro {
+    val fechas = fechas()
+    val montos = montos(fechas.size)
+    val avance = totalAhorrado - ahorradoInicial
+    var umbral = BigDecimal.ZERO
+    var hayActual = false
+    val pasos = fechas.mapIndexed { i, fecha ->
+        umbral += montos[i]
+        val estado = when {
+            avance >= umbral -> EstadoPaso.COMPLETADO
+            !hayActual -> EstadoPaso.ACTUAL.also { hayActual = true }
+            else -> EstadoPaso.PENDIENTE
+        }
+        val monto = if (estado == EstadoPaso.ACTUAL) (umbral - avance).min(montos[i]) else montos[i]
+        PasoAhorro(i + 1, fecha, monto.setScale(2, RoundingMode.HALF_UP), (ahorradoInicial + umbral).setScale(2, RoundingMode.HALF_UP), estado, esMeta = i == fechas.lastIndex)
+    }
+    val logrado = !hayActual
+    val visibles = if (estado == EstadoPlan.SIN_MARGEN && !logrado) ventanaSimbolica(pasos) else pasos
+    return PlanAhorro(
+        estado = if (logrado) EstadoPlan.LOGRADA else estado,
+        cadencia = cadencia,
+        mesesPorPaso = mesesPorPaso,
+        ahorroPorPaso = paso,
+        pasos = visibles,
+        fechaEstimada = if (estado == EstadoPlan.SIN_MARGEN && !logrado) null else fechas.last(),
+    )
+}
+
+/** Con pasos simbólicos el camino es largo: se muestran los últimos hechos, el actual y los siguientes. */
+private fun ventanaSimbolica(pasos: List<PasoAhorro>): List<PasoAhorro> {
+    val actual = pasos.indexOfFirst { it.estado == EstadoPaso.ACTUAL }
+    val desde = (actual - 2).coerceAtLeast(0)
+    return pasos.drop(desde).take(PASOS_VISIBLES_SIMBOLICOS).mapIndexed { i, paso -> paso.copy(numero = i + 1) }
 }

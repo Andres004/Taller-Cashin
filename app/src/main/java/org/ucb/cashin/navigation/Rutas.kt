@@ -47,6 +47,23 @@ object Rutas {
     @Serializable data object Desafios
     /** HU-25, HU-26 · Sprint 5. */
     @Serializable data object Deudas
+    /**
+     * Detalle de una deuda con su línea de tiempo. [prestarMas] y [monto] llegan desde
+     * "Sumar a la de Amy" en el formulario: abre la hoja "Prestar más" con ese monto.
+     */
+    @Serializable data class DetalleDeuda(val deudaId: String, val prestarMas: Boolean = false, val monto: String? = null)
+    /** Nueva deuda ([deudaId] null, del [tipo] de la pestaña) o editar una existente. */
+    @Serializable data class FormularioDeuda(val deudaId: String? = null, val tipo: String = "DEBO")
+    /** HU-02 · Sprint 5: la primera vez con Google, confirmar nombre y moneda (se abre sola una vez). */
+    @Serializable data object BienvenidaGoogle
+    /** HU-05 · Sprint 5: avatar, nombre, moneda y día de cobro (desde el lápiz del Perfil). */
+    @Serializable data object EditarPerfil
+    /** Cambiar la contraseña (solo cuentas con correo; se abre desde Editar perfil). */
+    @Serializable data object CambiarContrasena
+    /** Recordatorio diario (Sprint 5; se abre desde el menú del Perfil). */
+    @Serializable data object Recordatorio
+    /** HU-14: Historial abierto directo en la pestaña Reportes (desde el menú del Perfil). */
+    @Serializable data object Reportes
     /** HU-24: la racha con su semana (se abre desde Inicio y Perfil). */
     @Serializable data object Racha
 }

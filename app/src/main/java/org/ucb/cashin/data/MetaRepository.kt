@@ -3,7 +3,10 @@ package org.ucb.cashin.data
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.exception.PostgrestRestException
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -14,6 +17,10 @@ import org.ucb.cashin.model.Meta
 import org.ucb.cashin.model.NuevaMeta
 import org.ucb.cashin.model.NuevoAporteMeta
 import org.ucb.cashin.model.TipoAporte
+import org.ucb.cashin.prediccion.CadenciaPlan
+import org.ucb.cashin.prediccion.CaminoGuardado
+import org.ucb.cashin.prediccion.EstadoPlan
+import java.math.BigDecimal
 import java.time.LocalDate
 
 /** Para completar o cancelar una meta sin borrar sus ahorros anotados. */
@@ -25,6 +32,33 @@ private data class EstadoDeMeta(val estado: EstadoMeta)
  * Cashin no guarda ni mueve dinero, la persona anota cuánto fue apartando.
  */
 class MetaRepository(private val supabase: SupabaseClient) {
+
+    /** Respaldo mientras no se ejecute la migración 007: el camino se mantiene fijo durante la sesión. */
+    private val caminosEnMemoria = mutableMapOf<String, CaminoGuardado>()
+
+    /** El camino guardado de cada meta, por id. Las que todavía no tienen camino no aparecen. */
+    suspend fun caminos(): Result<Map<String, CaminoGuardado>> = llamada {
+        val guardados = try {
+            supabase.from("meta").select(Columns.list("id", "camino")).decodeList<FilaCamino>()
+                .mapNotNull { fila -> fila.camino?.aCamino()?.let { fila.id to it } }
+                .toMap()
+        } catch (e: PostgrestRestException) {
+            // La migración 007 aún no se ejecutó: no existe la columna camino.
+            if (e.code == CODIGO_COLUMNA_INEXISTENTE) emptyMap() else throw e
+        }
+        caminosEnMemoria + guardados
+    }
+
+    /** Guarda el camino de una meta. Si la columna todavía no existe, queda solo en memoria. */
+    suspend fun guardarCamino(metaId: String, camino: CaminoGuardado): Result<Unit> {
+        caminosEnMemoria[metaId] = camino
+        return llamada {
+            supabase.from("meta").update(CambioCamino(CaminoJson.de(camino))) {
+                filter { eq("id", metaId) }
+            }
+            Unit
+        }
+    }
 
     /**
      * HU-19: metas con su total ahorrado (vista v_avance_meta, que calcula la base de datos).
@@ -113,5 +147,59 @@ class MetaRepository(private val supabase: SupabaseClient) {
     suspend fun completar(metaId: String): Result<Boolean> = llamada {
         supabase.postgrest.rpc("completar_meta", buildJsonObject { put("p_meta_id", metaId) })
             .decodeAs<Boolean>()
+    }
+}
+
+private const val CODIGO_COLUMNA_INEXISTENTE = "42703"
+
+@Serializable
+private data class FilaCamino(val id: String, val camino: CaminoJson? = null)
+
+@Serializable
+private data class CambioCamino(val camino: CaminoJson)
+
+/** Columna `meta.camino` (jsonb). Los montos van como texto para no perder decimales. */
+@Serializable
+private data class CaminoJson(
+    val paso: String,
+    val cadencia: String,
+    @SerialName("meses_por_paso") val mesesPorPaso: Int,
+    @SerialName("primer_corte") val primerCorte: String,
+    @SerialName("ahorrado_inicial") val ahorradoInicial: String,
+    val objetivo: String,
+    @SerialName("fecha_limite") val fechaLimite: String? = null,
+    val estado: String,
+    @SerialName("reinicio_indice") val reinicioIndice: Int = 0,
+    @SerialName("reinicio_corte") val reinicioCorte: String? = null,
+) {
+    /** Null si el contenido no se puede leer: entonces se arma un camino nuevo. */
+    fun aCamino(): CaminoGuardado? = runCatching {
+        CaminoGuardado(
+            paso = BigDecimal(paso),
+            cadencia = CadenciaPlan.valueOf(cadencia),
+            mesesPorPaso = mesesPorPaso,
+            primerCorte = LocalDate.parse(primerCorte),
+            ahorradoInicial = BigDecimal(ahorradoInicial),
+            objetivo = BigDecimal(objetivo),
+            fechaLimite = fechaLimite?.let(LocalDate::parse),
+            estado = EstadoPlan.valueOf(estado),
+            reinicioIndice = reinicioIndice,
+            reinicioCorte = reinicioCorte?.let(LocalDate::parse),
+        )
+    }.getOrNull()
+
+    companion object {
+        fun de(c: CaminoGuardado) = CaminoJson(
+            paso = c.paso.toPlainString(),
+            cadencia = c.cadencia.name,
+            mesesPorPaso = c.mesesPorPaso,
+            primerCorte = c.primerCorte.toString(),
+            ahorradoInicial = c.ahorradoInicial.toPlainString(),
+            objetivo = c.objetivo.toPlainString(),
+            fechaLimite = c.fechaLimite?.toString(),
+            estado = c.estado.name,
+            reinicioIndice = c.reinicioIndice,
+            reinicioCorte = c.reinicioCorte?.toString(),
+        )
     }
 }
