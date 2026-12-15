@@ -841,4 +841,56 @@
     <string name="recordatorio_racha_texto">Anota lo que gastaste hoy y no la pierdas.</string>
     <string name="recordatorio_sin_racha_titulo">¿Ya anotaste lo de hoy?</string>
     <string name="recordatorio_sin_racha_texto">Anota tus gastos e ingresos del día y suma XP.</string>
+    <!-- ¿Me lo puedo permitir? (simulador de compras) -->
+    <string name="simulador_titulo">¿Me lo puedo permitir?</string>
+    <string name="simulador_cashi_formulario">Dime qué quieres comprar y te digo cómo afecta a tu mes y a tu meta.</string>
+    <string name="simulador_que_comprar">¿Qué quieres comprar?</string>
+    <string name="simulador_que_comprar_ejemplo">Ej.: Audífonos</string>
+    <string name="simulador_precio">Precio</string>
+    <string name="simulador_tu_mes">Tu mes según tu historial</string>
+    <string name="simulador_ingreso_esperado">Ingreso esperado</string>
+    <string name="simulador_gasto_proyectado">Gasto proyectado del mes</string>
+    <string name="simulador_te_sobraria">Te sobraría</string>
+    <string name="simulador_sin_ingresos">Todavía no sé cuánto recibes al mes. Anota tus ingresos y te lo calculo.</string>
+    <string name="simulador_tu_meta">Tu meta: %1$s</string>
+    <string name="simulador_meta_avance">%1$s de %2$s · ahorras ~%3$s al mes</string>
+    <string name="simulador_meta_avance_sin_ritmo">%1$s de %2$s</string>
+    <string name="simulador_calcular">Calcular</string>
+    <string name="simulador_compra_sin_nombre">Tu compra</string>
+    <string name="simulador_alcanza_titulo">¡Te alcanza!</string>
+    <string name="simulador_alcanza_texto">Después de comprarlo te sobrarían ~%1$s este mes.</string>
+    <string name="simulador_ajustado_titulo">Te alcanza, pero justo</string>
+    <string name="simulador_ajustado_texto">Te quedarían solo ~%1$s para el resto del mes.</string>
+    <string name="simulador_no_alcanza_titulo">Este mes no te alcanza</string>
+    <string name="simulador_no_alcanza_texto">Te faltarían ~%1$s para cubrirlo sin pasarte.</string>
+    <string name="simulador_sin_datos_titulo">Todavía no puedo calcularlo</string>
+    <string name="simulador_sin_datos_texto">Anota tus ingresos y gastos unas semanas más y te digo si te alcanza.</string>
+    <string name="simulador_lo_que_sobra">Lo que te sobra este mes</string>
+    <string name="simulador_te_queda">Te queda</string>
+    <string name="simulador_la_compra">La compra</string>
+    <string name="simulador_mas_que_sobra">La compra es más de lo que te sobra este mes.</string>
+    <string name="simulador_retraso_meta">%1$s se atrasa ~%2$s</string>
+    <string name="simulador_retraso_fechas">Llegarías el %1$s en vez del %2$s.</string>
+    <string name="simulador_idea_cashi">Idea de Cashi:</string>
+    <string name="simulador_idea_ajustado">si lo compras el próximo mes, este mes queda tranquilo.</string>
+    <string name="simulador_ahorralo">mejor ahórralo como meta: lo tendrías en ~%1$s.</string>
+    <string name="simulador_ahorralo_con_ritmo">mejor ahórralo como meta: con %1$s al mes lo tendrías en ~%2$s.</string>
+    <string name="simulador_anotar_gasto">Lo compré: anotar gasto</string>
+    <string name="simulador_anotar_igual">Lo compré igual: anotar gasto</string>
+    <string name="simulador_guardar_meta">Guardarlo como meta</string>
+    <string name="simulador_crear_meta">Crear una meta</string>
+    <string name="simulador_otro_precio">Probar otro precio</string>
+    <string name="simulador_detalle_sobrante">Te sobraría sin la compra: %1$s</string>
+    <string name="simulador_detalle_colchon">Colchón para un mes tranquilo (10 %% de lo que entra): %1$s</string>
+    <string name="simulador_detalle_despues">Con la compra te quedaría: %1$s</string>
+    <string name="simulador_detalle_ritmo">Ritmo de ahorro de tu meta: %1$s al mes</string>
+    <string name="simulador_detalle_origen">Todo sale de tus anotaciones: Cashin no ve tu cuenta del banco.</string>
+    <plurals name="simulador_semanas">
+        <item quantity="one">%d semana</item>
+        <item quantity="other">%d semanas</item>
+    </plurals>
+    <plurals name="simulador_meses">
+        <item quantity="one">%d mes</item>
+        <item quantity="other">%d meses</item>
+    </plurals>
 </resources>
