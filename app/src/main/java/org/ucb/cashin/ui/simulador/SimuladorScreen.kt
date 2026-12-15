@@ -401,15 +401,18 @@ private fun Resultado(
                 else -> Unit
             }
 
-            if (veredicto != VeredictoCompra.SIN_DATOS) {
-                ComoLoCalcule(
-                    detalle = detalleDelCalculo(resultado, estado.ahorroMensual, moneda),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            // "¿Cómo lo calculé?" va pegado a los botones: el detalle solo ocupa espacio cuando se abre.
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (veredicto != VeredictoCompra.SIN_DATOS) {
+                    ComoLoCalcule(
+                        detalle = detalleDelCalculo(resultado, estado.ahorroMensual, moneda),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = Espacio.xs),
+                    )
+                }
+                BotonesDelVeredicto(veredicto, onProbarOtroPrecio, onAnotarGasto, onCrearMeta)
             }
-
-            Spacer(Modifier.height(Espacio.s))
-            BotonesDelVeredicto(veredicto, onProbarOtroPrecio, onAnotarGasto, onCrearMeta)
             Spacer(Modifier.height(Espacio.m))
         }
 
