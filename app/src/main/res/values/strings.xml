@@ -843,6 +843,9 @@
     <string name="recordatorio_sin_racha_texto">Anota tus gastos e ingresos del día y suma XP.</string>
     <!-- ¿Me lo puedo permitir? (simulador de compras) -->
     <string name="simulador_titulo">¿Me lo puedo permitir?</string>
+    <string name="inicio_simulador_titulo">¿Se te antojó algo?</string>
+    <string name="inicio_simulador_texto">Pregúntame si te alcanza antes de comprarlo.</string>
+    <string name="perfil_simulador">¿Me lo puedo permitir?</string>
     <string name="simulador_cashi_formulario">Dime qué quieres comprar y te digo cómo afecta a tu mes y a tu meta.</string>
     <string name="simulador_que_comprar">¿Qué quieres comprar?</string>
     <string name="simulador_que_comprar_ejemplo">Ej.: Audífonos</string>

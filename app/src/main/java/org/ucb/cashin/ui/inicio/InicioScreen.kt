@@ -71,6 +71,7 @@ import org.ucb.cashin.ui.components.Confeti
 import org.ucb.cashin.ui.components.Emocion
 import org.ucb.cashin.ui.components.EstadoCargando
 import org.ucb.cashin.ui.components.EstadoError
+import org.ucb.cashin.ui.components.ImagenCashi
 import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.components.TarjetaJuego
 import org.ucb.cashin.ui.components.TiraCamino
@@ -104,6 +105,7 @@ fun InicioScreen(
     onMetaClick: (metaId: String) -> Unit,
     onNuevaMeta: () -> Unit,
     onAbrirRacha: () -> Unit = {},
+    onAbrirSimulador: () -> Unit = {},
     viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory),
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,6 +123,7 @@ fun InicioScreen(
             onAbrirDesafios()
         },
         onAbrirRacha = onAbrirRacha,
+        onAbrirSimulador = onAbrirSimulador,
     )
 
     // HU-23: si al abrir Inicio se cerró un desafío, se muestra la animación (cumplido o fallido).
@@ -145,6 +148,7 @@ fun InicioContenido(
     onNuevaMeta: () -> Unit,
     onAbrirDesafios: () -> Unit,
     onAbrirRacha: () -> Unit = {},
+    onAbrirSimulador: () -> Unit = {},
 ) {
     when {
         estado.cargando -> EstadoCargando()
@@ -177,6 +181,7 @@ fun InicioContenido(
                     }
                 }
                 TarjetaEsteMes(estado)
+                TarjetaSimulador(onAbrirSimulador)
                 TarjetaTuReto(estado.retoPrincipal, estado.progresoDesafios, onAbrirDesafios)
             }
 
@@ -262,11 +267,11 @@ private fun AvisoDesafiosNuevos(onVer: () -> Unit) {
 private fun MensajeAvatar.recursoEnInicio(): RecursoCashi = when (tipo) {
     TipoMensaje.RACHA_EN_RIESGO, TipoMensaje.DESAFIO_EN_RIESGO, TipoMensaje.CATEGORIA_SUBE,
     TipoMensaje.GASTO_MAS_RAPIDO, TipoMensaje.META_NO_LLEGA, TipoMensaje.META_RITMO_NEGATIVO,
-    -> RecursoCashi.PREOCUPADO
+        -> RecursoCashi.PREOCUPADO
     TipoMensaje.SIN_DATOS -> RecursoCashi.PENSANDO
     TipoMensaje.RACHA_BUENA, TipoMensaje.INGRESOS_A_FAVOR -> RecursoCashi.COOL
     TipoMensaje.INGRESOS_DEL_MES, TipoMensaje.META_CERCA, TipoMensaje.META_ALCANZADA, TipoMensaje.META_ALCANZABLE,
-    -> RecursoCashi.AHORRO
+        -> RecursoCashi.AHORRO
     TipoMensaje.XP_PARA_NIVEL -> RecursoCashi.SUBIDA_NIVEL
     TipoMensaje.GASTO_NORMAL, TipoMensaje.META_AVANCE -> RecursoCashi.FELIZ
 }
@@ -465,9 +470,9 @@ private fun TarjetaEsteMes(estado: InicioUiState) {
         sobrante == null -> stringResource(R.string.inicio_alcanza_sin_ingresos, Formato.montoAproximado(estado.proyeccionMes)) to null
         redondeado?.signum() == 0 -> stringResource(R.string.inicio_alcanza_justo) to null
         sobrante.signum() > 0 -> stringResource(R.string.inicio_alcanza_si) to
-            stringResource(R.string.inicio_alcanza_sobra, Formato.montoAproximado(sobrante))
+                stringResource(R.string.inicio_alcanza_sobra, Formato.montoAproximado(sobrante))
         else -> stringResource(R.string.inicio_alcanza_no) to
-            stringResource(R.string.inicio_alcanza_falta, Formato.montoAproximado(sobrante.abs()))
+                stringResource(R.string.inicio_alcanza_falta, Formato.montoAproximado(sobrante.abs()))
     }
 
     Surface(
@@ -534,6 +539,38 @@ private fun TotalDelMes(etiqueta: String, monto: BigDecimal, modifier: Modifier)
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
         )
+    }
+}
+
+/** "¿Me lo puedo permitir?": Cashi invita a preguntar antes de comprar algo. */
+@Composable
+private fun TarjetaSimulador(onClick: () -> Unit) {
+    TarjetaJuego(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Espacio.m)) {
+            ImagenCashi(
+                recurso = RecursoCashi.PENSANDO,
+                contentDescription = null,
+                modifier = Modifier.size(56.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.inicio_simulador_titulo),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = stringResource(R.string.inicio_simulador_texto),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
+        }
     }
 }
 

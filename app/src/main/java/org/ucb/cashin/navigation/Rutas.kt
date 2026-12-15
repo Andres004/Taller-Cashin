@@ -66,4 +66,8 @@ object Rutas {
     @Serializable data object Reportes
     /** HU-24: la racha con su semana (se abre desde Inicio y Perfil). */
     @Serializable data object Racha
+    /** "¿Me lo puedo permitir?": simula una compra (se abre desde Inicio y Perfil). */
+    @Serializable data object Simulador
+    /** Anotar el gasto de una compra simulada: con flecha para volver al simulador. */
+    @Serializable data object AnotarCompra
 }

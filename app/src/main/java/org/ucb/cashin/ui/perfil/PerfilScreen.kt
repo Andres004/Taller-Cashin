@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -70,7 +71,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /** Opciones del menú del Perfil. Cada una abre la pantalla de su módulo. */
-enum class OpcionPerfil { MIS_CATEGORIAS, PLANIFICADOS, DEUDAS, DESAFIOS, REPORTES, RECORDATORIO }
+enum class OpcionPerfil { MIS_CATEGORIAS, PLANIFICADOS, DEUDAS, DESAFIOS, REPORTES, SIMULADOR, RECORDATORIO }
 
 /**
  * HU-05: perfil con avatar, nombre, correo, nivel, racha y "Tus números". El lápiz abre
@@ -415,6 +416,7 @@ private fun OpcionPerfil.etiqueta(): Int = when (this) {
     OpcionPerfil.DEUDAS -> R.string.perfil_deudas
     OpcionPerfil.DESAFIOS -> R.string.perfil_desafios
     OpcionPerfil.REPORTES -> R.string.perfil_reportes
+    OpcionPerfil.SIMULADOR -> R.string.perfil_simulador
     OpcionPerfil.RECORDATORIO -> R.string.perfil_recordatorio
 }
 
@@ -424,6 +426,7 @@ private fun OpcionPerfil.icono(): ImageVector = when (this) {
     OpcionPerfil.DEUDAS -> Icons.Outlined.SwapHoriz
     OpcionPerfil.DESAFIOS -> Icons.Outlined.EmojiEvents
     OpcionPerfil.REPORTES -> Icons.Outlined.PieChart
+    OpcionPerfil.SIMULADOR -> Icons.Outlined.Calculate
     OpcionPerfil.RECORDATORIO -> Icons.Outlined.NotificationsNone
 }
 
