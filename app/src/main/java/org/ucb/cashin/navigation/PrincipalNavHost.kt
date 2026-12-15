@@ -76,6 +76,7 @@ import org.ucb.cashin.ui.planificados.NuevoPlanificadoScreen
 import org.ucb.cashin.ui.planificados.PlanificadosScreen
 import org.ucb.cashin.ui.registros.AnotarScreen
 import org.ucb.cashin.ui.registros.HistorialScreen
+import org.ucb.cashin.ui.simulador.SimuladorScreen
 import kotlin.reflect.KClass
 
 /** Pestañas de la barra inferior: Inicio · Historial · (+) Anotar · Metas · Perfil. */
@@ -188,6 +189,7 @@ fun PrincipalNavHost() {
                         onMetaClick = { metaId -> nav.navigate(Rutas.DetalleMeta(metaId)) },
                         onNuevaMeta = { nav.navigate(Rutas.NuevaMeta) },
                         onAbrirRacha = { nav.navigate(Rutas.Racha) },
+                        onAbrirSimulador = { nav.navigate(Rutas.Simulador) },
                     )
                 }
 
@@ -384,6 +386,23 @@ fun PrincipalNavHost() {
                 composable<Rutas.Racha> {
                     RachaScreen(onAtras = { nav.popBackStack() }, onAnotar = { irAPestana(Rutas.Anotar) })
                 }
+                composable<Rutas.Simulador> {
+                    // Anotar y Nueva meta se abren encima del simulador: su flecha "atrás" vuelve a él.
+                    SimuladorScreen(
+                        onAtras = { nav.popBackStack() },
+                        onAnotarGasto = { nav.navigate(Rutas.AnotarCompra) },
+                        onCrearMeta = { nav.navigate(Rutas.NuevaMeta) },
+                    )
+                }
+                composable<Rutas.AnotarCompra> {
+                    AnotarScreen(
+                        onAtras = { nav.popBackStack() },
+                        onGuardado = { ganado ->
+                            irAPestana(Rutas.Inicio)
+                            if (ganado != null) recompensa = ganado else mostrarMensaje(textoAnotado)
+                        },
+                    )
+                }
             }
 
             recompensa?.let { ganado ->
@@ -416,6 +435,7 @@ private fun rutaDe(opcion: OpcionPerfil): Any = when (opcion) {
     OpcionPerfil.DESAFIOS -> Rutas.Desafios
     OpcionPerfil.REPORTES -> Rutas.Reportes
     OpcionPerfil.RECORDATORIO -> Rutas.Recordatorio
+    OpcionPerfil.SIMULADOR -> Rutas.Simulador
 }
 
 /**
