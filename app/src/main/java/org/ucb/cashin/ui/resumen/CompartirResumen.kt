@@ -12,14 +12,13 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -113,30 +111,29 @@ internal fun HistoriaCompartir(resumen: ResumenAnual, relleno: PaddingValues, on
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // Lo que de verdad queda entre las barras: en pantallas bajas la tarjeta se compacta
-        // y, si ni así entra todo, el título se omite (la tarjeta y los botones ya lo dicen).
-        val alto = maxHeight - relleno.calculateTopPadding() - relleno.calculateBottomPadding()
-        val chica = alto < ALTO_COMPACTO
-        val conTitulo = alto >= ALTO_SIN_TITULO
-        Column(
+    HistoriaConEspacio(relleno) { e ->
+        // En pantallas bajas la tarjeta se compacta y, si ni así entra todo, el título se omite
+        // (la tarjeta y los botones ya lo dicen).
+        val chica = e.alto < ALTO_COMPACTO
+        val conTitulo = e.alto >= ALTO_SIN_TITULO
+        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro, marca = resumen.anio.toString(), alturaMarca = 0.97f, ondas = false)
+        ColumnaHistoria(
+            relleno,
+            e,
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (chica) 4.dp else 10.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(relleno)
-                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (chica) 4.dp else e.dp(10f)),
         ) {
-            Spacer(Modifier.weight(0.2f))
             if (conTitulo) {
                 Aparece(0) {
-                    Text(stringResource(R.string.resumen_comparte_tu_anio), style = estiloGigante(if (chica) 22.sp else 30.sp), color = VerdeOscuro)
+                    Text(stringResource(R.string.resumen_comparte_tu_anio), style = estiloGigante(if (chica) 22.sp else e.sp(32f)), color = VerdeOscuro)
                 }
             }
-            Aparece(1) {
+            // La tarjeta crece hasta llenar todo el espacio entre el título y los botones.
+            Aparece(1, modifier = Modifier.weight(1f)) {
                 // Lo que se dibuja aquí adentro es exactamente lo que se comparte.
                 Column(
                     modifier = Modifier
+                        .fillMaxSize()
                         .drawWithContent {
                             capa.record { this@drawWithContent.drawContent() }
                             drawLayer(capa)
@@ -144,10 +141,9 @@ internal fun HistoriaCompartir(resumen: ResumenAnual, relleno: PaddingValues, on
                         .background(Crema)
                         .padding(8.dp),
                 ) {
-                    TarjetaDelAnio(resumen, compacta = chica)
+                    TarjetaDelAnio(resumen, compacta = chica, llenar = true)
                 }
             }
-            Spacer(Modifier.weight(0.3f))
             Aparece(2) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     CashinBoton(
@@ -191,7 +187,6 @@ internal fun HistoriaCompartir(resumen: ResumenAnual, relleno: PaddingValues, on
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
         }
     }
 }
@@ -204,8 +199,8 @@ private val ALTO_SIN_TITULO = 590.dp
 
 /** La tarjeta que se comparte: logo, personalidad, 4 números y el top del año. */
 @Composable
-internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier, compacta: Boolean = false) {
-    TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = if (compacta) 14.dp else 18.dp, modifier = modifier) {
+internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier, compacta: Boolean = false, llenar: Boolean = false) {
+    TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = if (compacta) 14.dp else 18.dp, modifier = modifier, llenar = llenar) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LogoCashin(34.dp)
             Column(modifier = Modifier.padding(start = 10.dp)) {
@@ -215,12 +210,28 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        // Con [llenar], la fila de la personalidad se queda con el alto que sobre y Cashi crece con ella.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .then(if (llenar) Modifier.weight(1f).fillMaxWidth() else Modifier),
+        ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.resumen_soy), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
-                Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 20.sp else 24.sp), color = Blanco)
+                Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 22.sp else 28.sp), color = Blanco)
             }
-            ImagenCashi(resumen.personalidad.poseCashi(), contentDescription = null, modifier = Modifier.size(if (compacta) 60.dp else 84.dp))
+            if (llenar) {
+                CashiConHalo(
+                    resumen.personalidad.poseCashi(),
+                    colorHalo = NaranjaClaro,
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .fillMaxHeight(),
+                )
+            } else {
+                ImagenCashi(resumen.personalidad.poseCashi(), contentDescription = null, modifier = Modifier.size(if (compacta) 60.dp else 84.dp))
+            }
         }
         val datos = datosDeLaTarjeta(resumen)
         Column(verticalArrangement = Arrangement.spacedBy(if (compacta) 6.dp else 8.dp), modifier = Modifier.padding(top = if (compacta) 6.dp else 10.dp)) {
@@ -378,14 +389,8 @@ private fun abrirMenuCompartir(contexto: Context, uri: Uri, texto: String, titul
 
 // ================================================================== Vistas previas
 
-@Preview(name = "14 · Compartir", widthDp = 390, heightDp = 844)
+@VistasHistoria
 @Composable
 private fun CompartirPreview() = CashinTheme {
-    MarcoHistoria(Historia.COMPARTIR, 2026, 14, 13, { 1f }, onCerrar = {}) { HistoriaCompartir(resumenDeEjemplo, it, onVerDeNuevo = {}) }
-}
-
-@Preview(name = "14 · Compartir · 360×740", widthDp = 360, heightDp = 740)
-@Composable
-private fun CompartirChicaPreview() = CashinTheme {
     MarcoHistoria(Historia.COMPARTIR, 2026, 14, 13, { 1f }, onCerrar = {}) { HistoriaCompartir(resumenDeEjemplo, it, onVerDeNuevo = {}) }
 }

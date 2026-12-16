@@ -54,12 +54,12 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -71,6 +71,8 @@ import org.ucb.cashin.model.MedioPago
 import org.ucb.cashin.prediccion.Historia
 import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.theme.Blanco
+import org.ucb.cashin.ui.theme.BordeCampo
+import org.ucb.cashin.ui.theme.CremaTarjeta
 import org.ucb.cashin.ui.theme.Crema
 import org.ucb.cashin.ui.theme.Naranja
 import org.ucb.cashin.ui.theme.NaranjaClaro
@@ -119,15 +121,6 @@ internal fun Historia.fondo(): Color = when (this) {
 /** En fondos oscuros las barras y los textos van en blanco; en claros, en verde oscuro. */
 internal fun Historia.esOscura(): Boolean =
     this == Historia.INTRO || this == Historia.RACHA || this == Historia.USO || this == Historia.PERSONALIDAD
-
-/**
- * Pantallas bajas (como un Samsung de 360×740 dp): las historias achican a Cashi y algunos textos
- * para que todo entre sin scroll. Las vistas previas de 740 dp de alto también la usan.
- */
-@Composable
-internal fun esPantallaChica(): Boolean = LocalConfiguration.current.screenHeightDp < ALTO_PANTALLA_NORMAL
-
-private const val ALTO_PANTALLA_NORMAL = 800
 
 /** El primer Cashi de [opciones] que no repite el de la historia anterior (ni los que ya están en esta). */
 internal fun primeraPoseDistinta(opciones: List<RecursoCashi>, evitar: Set<RecursoCashi?>): RecursoCashi =
@@ -278,8 +271,10 @@ internal fun rememberMontoConteo(objetivo: BigDecimal, retardoMs: Int = 250, dur
 }
 
 /**
- * Un número grande en una sola línea que achica su letra hasta entrar en el ancho disponible.
- * Se mide con [textoFinal] (el valor ya contado), así la letra no cambia mientras el número cuenta.
+ * Un número o una frase corta en letra gigante que achica su tamaño hasta entrar en el ancho disponible.
+ * Respeta los saltos de línea de [textoFinal] (no corta palabras). Se mide con [textoFinal]
+ * (el valor ya contado), así la letra no cambia mientras el número cuenta.
+ * [estilo] trae el tamaño máximo: en pantallas anchas crece hasta ahí.
  */
 @Composable
 internal fun TextoQueEntra(
@@ -288,17 +283,19 @@ internal fun TextoQueEntra(
     estilo: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
+    alineacion: TextAlign = TextAlign.Start,
 ) {
     val medidor = rememberTextMeasurer()
+    val lineas = textoFinal.lines().size
     BoxWithConstraints(modifier = modifier) {
         val ancho = constraints.maxWidth
         val tamano = remember(textoFinal, estilo, ancho) {
             var actual = estilo.fontSize
-            val minimo = estilo.fontSize * 0.5f
+            val minimo = estilo.fontSize * 0.3f
             while (actual > minimo &&
-                medidor.measure(textoFinal, estilo.copy(fontSize = actual, lineHeight = actual * 1.02f), maxLines = 1, softWrap = false).size.width > ancho
+                medidor.measure(textoFinal, estilo.copy(fontSize = actual, lineHeight = actual * 1.02f), softWrap = false).size.width > ancho
             ) {
-                actual *= 0.92f
+                actual *= 0.94f
             }
             actual
         }
@@ -306,8 +303,10 @@ internal fun TextoQueEntra(
             text = texto,
             style = estilo.copy(fontSize = tamano, lineHeight = tamano * 1.02f),
             color = color,
-            maxLines = 1,
+            maxLines = lineas,
             softWrap = false,
+            textAlign = alineacion,
+            modifier = if (alineacion == TextAlign.Start) Modifier else Modifier.fillMaxWidth(),
         )
     }
 }
@@ -329,7 +328,7 @@ private class PapelConfeti(val x: Float, val y: Float, val velocidad: Float, val
 
 /** Confeti que cae despacio y sin parar (decoración de la intro y de la tarjeta de Inicio). */
 @Composable
-internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, escala: Float = 1f) {
+internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, escala: Float = 1f, alfa: Float = 0.85f) {
     val colores = remember { listOf(Naranja, NaranjaClaro, VerdeClaro, Verde) }
     val papeles = remember(cantidad) {
         val azar = Random(2026)
@@ -357,7 +356,7 @@ internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, esc
                     color = colores[p.color],
                     topLeft = centro - Offset(5 * u * p.ancho, 2.5f * u),
                     size = Size(10 * u * p.ancho, 5 * u),
-                    alpha = 0.85f,
+                    alpha = alfa,
                 )
             }
         }
@@ -366,22 +365,50 @@ internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, esc
 
 // ------------------------------------------------------------------ Tarjetas y botones
 
-/** Tarjeta con relieve abajo (como TarjetaJuego) para fondos de color. */
+/**
+ * Tarjeta con relieve abajo (como TarjetaJuego) para fondos de color.
+ * Con [llenar], ocupa todo el alto que le den (por ejemplo con weight) y su contenido también.
+ */
 @Composable
 internal fun TarjetaRelieve(
     fondo: Color,
     relieve: Color,
     modifier: Modifier = Modifier,
     relleno: Dp = 16.dp,
+    llenar: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
+    val alto = if (llenar) Modifier.fillMaxHeight() else Modifier
     Surface(shape = RoundedCornerShape(22.dp), color = relieve, modifier = modifier.fillMaxWidth()) {
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = fondo,
-            modifier = Modifier.padding(bottom = 5.dp),
+            modifier = Modifier.padding(bottom = 5.dp).then(alto),
         ) {
-            Column(modifier = Modifier.padding(relleno), content = contenido)
+            Column(modifier = Modifier.padding(relleno).then(alto), content = contenido)
+        }
+    }
+}
+
+/**
+ * La misma tarjeta crema con borde y relieve de TarjetaJuego (ui/components), pero que puede
+ * estirarse ([llenar]) para ocupar la zona que le toca en la historia.
+ */
+@Composable
+internal fun TarjetaClara(
+    modifier: Modifier = Modifier,
+    llenar: Boolean = false,
+    relleno: Dp = 16.dp,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    val alto = if (llenar) Modifier.fillMaxHeight() else Modifier
+    Surface(shape = RoundedCornerShape(20.dp), color = BordeCampo, modifier = modifier.fillMaxWidth()) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = CremaTarjeta,
+            modifier = Modifier.padding(start = 2.dp, top = 2.dp, end = 2.dp, bottom = 5.dp).then(alto),
+        ) {
+            Column(modifier = Modifier.padding(relleno).then(alto), content = contenido)
         }
     }
 }
