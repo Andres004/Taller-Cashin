@@ -944,4 +944,209 @@
     <string name="voz_cashi_falta_categoria">Entendí %1$s, pero no reconocí la categoría. Elígela o repítelo.</string>
     <string name="voz_cashi_falta_medio">Entendí %1$s, pero no escuché cómo pagaste. Elígelo o repítelo.</string>
     <string name="voz_cashi_no_entendi">No saqué ningún dato de esa frase. Prueba con algo como «Gasté 25 Bs en almuerzo con QR».</string>
+    <!-- Tu 2026 con Cashin: resumen del año en historias (el año siempre sale de la fecha) -->
+    <string name="resumen_titulo">Tu %1$d con Cashin</string>
+    <string name="perfil_resumen_anual">Tu %1$d con Cashin</string>
+    <string name="resumen_cerrar">Cerrar</string>
+    <string name="resumen_logo">Logo de Cashin</string>
+    <string name="resumen_tocar_para_avanzar">Toca a la derecha para avanzar</string>
+
+    <string name="resumen_entrada_solo_diciembre">SOLO EN DICIEMBRE</string>
+    <string name="resumen_entrada_hasta_enero">HASTA EL 15 DE ENERO</string>
+    <string name="resumen_entrada_titulo">Tu %1$d con Cashin ya está listo</string>
+    <string name="resumen_entrada_texto">Mira cómo te fue este año, en 9 historias.</string>
+    <string name="resumen_entrada_boton">Ver mi año ▶</string>
+
+    <string name="resumen_intro_nombre">%1$s, ESTE FUE</string>
+    <string name="resumen_intro_sin_nombre">ESTE FUE</string>
+    <string name="resumen_intro_titulo">Tu %1$d\ncon Cashin</string>
+    <plurals name="resumen_intro_texto">
+        <item quantity="one">%1$d día anotando tu plata. Cashi guardó cada detalle. ¿Vemos cómo te fue?</item>
+        <item quantity="other">%1$d días anotando tu plata. Cashi guardó cada detalle. ¿Vemos cómo te fue?</item>
+    </plurals>
+    <string name="resumen_empezar">Empezar →</string>
+
+    <string name="resumen_anotaste">ESTE AÑO ANOTASTE</string>
+    <string name="resumen_veces_tu_plata">veces tu plata</string>
+    <plurals name="resumen_promedio_casi">
+        <item quantity="one">Casi %1$d anotación por día. Cashi está orgulloso de ti.</item>
+        <item quantity="other">Casi %1$d anotaciones por día. Cashi está orgulloso de ti.</item>
+    </plurals>
+    <plurals name="resumen_promedio_mas_de">
+        <item quantity="one">Más de %1$d anotación por día. Cashi está orgulloso de ti.</item>
+        <item quantity="other">Más de %1$d anotaciones por día. Cashi está orgulloso de ti.</item>
+    </plurals>
+    <plurals name="resumen_promedio_exacto">
+        <item quantity="one">%1$d anotación por día. Cashi está orgulloso de ti.</item>
+        <item quantity="other">%1$d anotaciones por día. Cashi está orgulloso de ti.</item>
+    </plurals>
+    <plurals name="resumen_dias_usando">
+        <item quantity="one">día usando Cashin</item>
+        <item quantity="other">días usando Cashin</item>
+    </plurals>
+    <string name="resumen_xp">%1$d XP</string>
+    <string name="resumen_llegaste_nivel">llegaste al nivel %1$d</string>
+    <string name="resumen_forma_favorita">TU FORMA FAVORITA DE PAGAR</string>
+    <!-- %1$s = QR, Efectivo...; %2$d = porcentaje -->
+    <string name="resumen_medio_porcentaje">%1$s, el %2$d %% de las veces</string>
+    <string name="resumen_medio_qr">QR</string>
+    <string name="resumen_medio_efectivo">Efectivo</string>
+    <string name="resumen_medio_tarjeta">Tarjeta</string>
+    <string name="resumen_medio_transferencia">Transferencia</string>
+    <string name="resumen_medio_otro">Otro medio</string>
+    <string name="resumen_frase_qr">Muy boliviano de tu parte.</string>
+    <string name="resumen_frase_efectivo">A la antigua: billete en mano y sin sorpresas.</string>
+    <string name="resumen_frase_tarjeta">Pasaste la tarjeta como todo un pro.</string>
+    <string name="resumen_frase_transferencia">El rey de la banca móvil.</string>
+    <string name="resumen_frase_otro">Tienes tu propio estilo para pagar.</string>
+
+    <string name="resumen_mejor_racha">TU MEJOR RACHA</string>
+    <plurals name="resumen_dias_seguidos_anotando">
+        <item quantity="one">día seguido anotando</item>
+        <item quantity="other">días seguidos anotando</item>
+    </plurals>
+    <!-- %1$s y %2$s: "3 de noviembre" -->
+    <string name="resumen_racha_rango">Del %1$s al %2$s no fallaste ni un día.</string>
+    <string name="resumen_racha_rango_mismo_mes">Del %1$d al %2$s no fallaste ni un día.</string>
+    <plurals name="resumen_racha_hoy">
+        <item quantity="one">Hoy llevas %1$d día. ¿Le ganas a tu récord en %2$d?</item>
+        <item quantity="other">Hoy llevas %1$d días. ¿Le ganas a tu récord en %2$d?</item>
+    </plurals>
+    <string name="resumen_racha_sin_vigente">Empieza una racha nueva hoy. ¿Le ganas a tu récord en %1$d?</string>
+    <string name="resumen_dias_semana">LMMJVSD</string>
+
+    <string name="resumen_categoria_titulo_comida">Comida, sin duda.</string>
+    <string name="resumen_categoria_titulo_transporte">Moverte, sin duda.</string>
+    <string name="resumen_categoria_titulo_casa">Tu casa, sin duda.</string>
+    <string name="resumen_categoria_titulo_salud">Tu salud, sin duda.</string>
+    <string name="resumen_categoria_titulo_estudio">Estudiar, sin duda.</string>
+    <string name="resumen_categoria_titulo_diversion">Divertirte, sin duda.</string>
+    <string name="resumen_categoria_titulo_otra">%1$s, sin duda.</string>
+    <string name="resumen_categoria_numero_uno">TU CATEGORÍA N.º 1</string>
+    <string name="resumen_porcentaje">%1$d %%</string>
+    <string name="resumen_porcentaje_monto">%1$d %% · %2$s</string>
+    <string name="resumen_otras_categorias">Otras categorías</string>
+    <string name="resumen_sin_categoria">Sin categoría</string>
+    <string name="resumen_total_gastado">En total gastaste %1$s.</string>
+    <string name="resumen_frase_comida">Salteñas, almuerzos y antojos: comer bien también es invertir.</string>
+    <string name="resumen_frase_transporte">Micro, trufi o taxi: este año te moviste harto.</string>
+    <string name="resumen_frase_casa">Tener tu casa en orden es lo primero. Bien ahí.</string>
+    <string name="resumen_frase_salud">Cuidarte fue tu prioridad. Cashi lo aplaude.</string>
+    <string name="resumen_frase_estudio">Lo que inviertes en aprender nadie te lo quita.</string>
+    <string name="resumen_frase_diversion">Te diste tus gustos. En 2027, ¿un límite para salidas?</string>
+    <string name="resumen_frase_otra">Ahora sabes dónde se va tu plata. Eso ya es ganar.</string>
+
+    <string name="resumen_mejor_mes">TU MEJOR MES</string>
+    <string name="resumen_mejor_mes_texto">Te sobraron %1$s. Tu mes más ahorrador.</string>
+    <string name="resumen_tus_meses">TUS MESES</string>
+    <string name="resumen_sin_mejor_mes_titulo">Un año movido</string>
+    <string name="resumen_sin_mejor_mes_texto">Ningún mes te sobró plata. 2027 es tu revancha.</string>
+    <string name="resumen_sobro_cada_mes">Lo que te sobró cada mes</string>
+    <string name="resumen_hasta_hoy">hasta hoy</string>
+    <string name="resumen_mes_intenso">TU MES MÁS INTENSO</string>
+    <string name="resumen_mes_intenso_texto">%1$s: gastaste %2$s. Fue el mes que más te pidió.</string>
+    <string name="resumen_mes_intenso_en_curso">%1$s: gastaste %2$s y el mes todavía no termina.</string>
+
+    <string name="resumen_camino_titulo">TU CAMINO DE METAS</string>
+    <string name="resumen_camino_llegaste">¡Llegaste a tu meta!</string>
+    <string name="resumen_camino_va_asi">Tu camino va así</string>
+    <!-- "Bici · Bs 800" / "Jul · Bs 300" -->
+    <string name="resumen_nombre_monto">%1$s · %2$s</string>
+    <plurals name="resumen_camino_ahorraste">
+        <item quantity="one">Ahorraste %2$s en %1$d paso</item>
+        <item quantity="other">Ahorraste %2$s en %1$d pasos</item>
+    </plurals>
+    <plurals name="resumen_camino_cumpliste">
+        <item quantity="one">y cumpliste %1$d meta.</item>
+        <item quantity="other">y cumpliste %1$d metas.</item>
+    </plurals>
+    <plurals name="resumen_camino_solo_metas">
+        <item quantity="one">Cumpliste %1$d meta este año.</item>
+        <item quantity="other">Cumpliste %1$d metas este año.</item>
+    </plurals>
+    <string name="resumen_camino_punto">.</string>
+    <string name="resumen_meta_en_curso">Tu meta en curso: %1$s</string>
+
+    <string name="resumen_retos_cumplidos">RETOS CUMPLIDOS</string>
+    <plurals name="resumen_desafios_ganados">
+        <item quantity="one">desafío ganado</item>
+        <item quantity="other">desafíos ganados</item>
+    </plurals>
+    <string name="resumen_xp_por_cumplirlos">+%1$d XP por cumplirlos</string>
+    <string name="resumen_tus_favoritos">TUS FAVORITOS</string>
+    <string name="resumen_cuentas_claras">CUENTAS CLARAS</string>
+    <plurals name="resumen_saldaste">
+        <item quantity="one">Saldaste %1$d deuda</item>
+        <item quantity="other">Saldaste %1$d deudas</item>
+    </plurals>
+    <string name="resumen_ya_no_debes">Ya no le debes nada a %1$s. Empiezas %2$d más liviano.</string>
+    <string name="resumen_ya_te_pago">%1$s ya te pagó todo. Empiezas %2$d más liviano.</string>
+
+    <string name="resumen_personalidad_es">TU PERSONALIDAD FINANCIERA ES…</string>
+    <string name="resumen_eligio_cashi">Cashi la eligió con tus números del año.</string>
+    <string name="resumen_personalidad_cazador">El Cazador de Metas</string>
+    <string name="resumen_personalidad_cazador_texto">Te pones una meta y no paras hasta lograrla.</string>
+    <string name="resumen_personalidad_ahorrador">El Ahorrador Constante</string>
+    <string name="resumen_personalidad_ahorrador_texto">Poquito a poquito, todos los días. Así se llega lejos.</string>
+    <string name="resumen_personalidad_qr">El Rey del QR</string>
+    <string name="resumen_personalidad_qr_texto">Tu celular es tu billetera: escaneas y listo.</string>
+    <string name="resumen_personalidad_antojadizo">El Antojadizo</string>
+    <string name="resumen_personalidad_antojadizo_texto">Disfrutas cada salteña y cada salida, y lo anotas todo.</string>
+    <string name="resumen_personalidad_principiante">El Principiante Valiente</string>
+    <string name="resumen_personalidad_principiante_texto">Empezaste a mirar tu plata de frente. Eso es lo más difícil.</string>
+    <plurals name="resumen_fortaleza_racha">
+        <item quantity="one">Racha de %1$d día</item>
+        <item quantity="other">Racha de %1$d días</item>
+    </plurals>
+    <plurals name="resumen_fortaleza_metas">
+        <item quantity="one">%1$d meta cumplida</item>
+        <item quantity="other">%1$d metas cumplidas</item>
+    </plurals>
+    <string name="resumen_fortaleza_qr">Fan del QR</string>
+    <plurals name="resumen_fortaleza_anotaciones">
+        <item quantity="one">%1$d anotación</item>
+        <item quantity="other">%1$d anotaciones</item>
+    </plurals>
+    <string name="resumen_fortaleza_ahorro">%1$s ahorrados</string>
+    <plurals name="resumen_fortaleza_retos">
+        <item quantity="one">%1$d reto ganado</item>
+        <item quantity="other">%1$d retos ganados</item>
+    </plurals>
+    <plurals name="resumen_fortaleza_deudas">
+        <item quantity="one">%1$d deuda saldada</item>
+        <item quantity="other">%1$d deudas saldadas</item>
+    </plurals>
+    <string name="resumen_fortaleza_mejor_mes">Gran %1$s</string>
+
+    <string name="resumen_comparte_tu_anio">Comparte tu año</string>
+    <string name="resumen_mi_anio">MI %1$d CON CASHIN</string>
+    <string name="resumen_soy">SOY</string>
+    <string name="resumen_dato_anotaciones">anotaciones</string>
+    <string name="resumen_dato_racha">mejor racha</string>
+    <string name="resumen_dato_ahorrado">ahorrado en metas</string>
+    <string name="resumen_dato_retos">retos cumplidos</string>
+    <string name="resumen_dato_dias">días anotando</string>
+    <string name="resumen_dato_metas">metas logradas</string>
+    <plurals name="resumen_dato_dias_valor">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <string name="resumen_top">Top: %1$s</string>
+    <string name="resumen_mejor_mes_corto">Mejor mes: %1$s</string>
+    <string name="resumen_separador"> · </string>
+    <string name="resumen_pie_compartir">Anota tu plata con Cashin</string>
+    <string name="resumen_compartir">Compartir</string>
+    <string name="resumen_compartir_con">Compartir tu año</string>
+    <string name="resumen_texto_compartir">Mi %1$d con Cashin 🐶💸</string>
+    <string name="resumen_guardar_imagen">Guardar imagen</string>
+    <string name="resumen_ver_de_nuevo">Ver de nuevo</string>
+    <string name="resumen_imagen_guardada">Listo: la imagen está en tu galería (Imágenes › Cashin).</string>
+    <string name="resumen_imagen_error">No se pudo crear la imagen. Inténtalo de nuevo.</string>
+
+    <string name="resumen_muy_poco_titulo">Todavía es poco para tu resumen</string>
+    <string name="resumen_muy_poco_texto">Sigue anotando y en diciembre Cashi te arma tu año.</string>
+    <plurals name="resumen_muy_poco_llevas">
+        <item quantity="one">Llevas %1$d anotación en %2$d. Con 10 ya hay resumen.</item>
+        <item quantity="other">Llevas %1$d anotaciones en %2$d. Con 10 ya hay resumen.</item>
+    </plurals>
 </resources>
