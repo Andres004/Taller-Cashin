@@ -4,7 +4,8 @@ import android.content.Context
 
 /**
  * Datos de la cuenta que se guardan solo en el teléfono.
- * Hoy: si ya se mostró la bienvenida de la primera vez con Google (una vez por usuario).
+ * Hoy: si ya se mostró la bienvenida de la primera vez con Google (una vez por usuario)
+ * y si ya abrió "Tu año con Cashin" (una vez por usuario y por año).
  */
 class PreferenciasCuenta(private val contexto: Context) {
 
@@ -14,5 +15,11 @@ class PreferenciasCuenta(private val contexto: Context) {
 
     fun marcarBienvenidaGoogle(usuarioId: String) {
         prefs.edit().putBoolean("bienvenida_google_$usuarioId", true).apply()
+    }
+
+    fun resumenAnualVisto(usuarioId: String, anio: Int): Boolean = prefs.getBoolean("resumen_anual_${anio}_$usuarioId", false)
+
+    fun marcarResumenAnualVisto(usuarioId: String, anio: Int) {
+        prefs.edit().putBoolean("resumen_anual_${anio}_$usuarioId", true).apply()
     }
 }
