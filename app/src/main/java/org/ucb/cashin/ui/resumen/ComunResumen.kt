@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -53,10 +54,12 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -66,6 +69,7 @@ import kotlinx.coroutines.delay
 import org.ucb.cashin.R
 import org.ucb.cashin.model.MedioPago
 import org.ucb.cashin.prediccion.Historia
+import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.theme.Blanco
 import org.ucb.cashin.ui.theme.Crema
 import org.ucb.cashin.ui.theme.Naranja
@@ -97,11 +101,16 @@ internal val RelieveOscuro: Color = lerp(VerdeOscuro, Negro, 0.35f)
 internal fun Historia.fondo(): Color = when (this) {
     Historia.INTRO -> VerdeOscuro
     Historia.ANOTACIONES -> NaranjaClaro
+    Historia.MOMENTO -> Crema
     Historia.RACHA -> VerdeProfundo
     Historia.CATEGORIAS -> Crema
+    Historia.RECORDS -> NaranjaClaro
     Historia.MESES -> VerdeClaro
+    Historia.INGRESOS -> VerdeClaro
     Historia.METAS -> Crema
     Historia.LOGROS -> Naranja
+    Historia.USO -> VerdeOscuro
+    Historia.FUTURO -> Crema
     Historia.PERSONALIDAD -> VerdeNoche
     Historia.COMPARTIR -> Crema
     Historia.MUY_POCO -> Crema
@@ -109,7 +118,20 @@ internal fun Historia.fondo(): Color = when (this) {
 
 /** En fondos oscuros las barras y los textos van en blanco; en claros, en verde oscuro. */
 internal fun Historia.esOscura(): Boolean =
-    this == Historia.INTRO || this == Historia.RACHA || this == Historia.PERSONALIDAD
+    this == Historia.INTRO || this == Historia.RACHA || this == Historia.USO || this == Historia.PERSONALIDAD
+
+/**
+ * Pantallas bajas (como un Samsung de 360×740 dp): las historias achican a Cashi y algunos textos
+ * para que todo entre sin scroll. Las vistas previas de 740 dp de alto también la usan.
+ */
+@Composable
+internal fun esPantallaChica(): Boolean = LocalConfiguration.current.screenHeightDp < ALTO_PANTALLA_NORMAL
+
+private const val ALTO_PANTALLA_NORMAL = 800
+
+/** El primer Cashi de [opciones] que no repite el de la historia anterior (ni los que ya están en esta). */
+internal fun primeraPoseDistinta(opciones: List<RecursoCashi>, evitar: Set<RecursoCashi?>): RecursoCashi =
+    opciones.firstOrNull { it !in evitar } ?: opciones.first()
 
 internal fun Historia.colorTexto(): Color = when {
     esOscura() -> Blanco
@@ -253,6 +275,41 @@ internal fun rememberConteo(objetivo: Int, retardoMs: Int = 250, duracionMs: Int
 internal fun rememberMontoConteo(objetivo: BigDecimal, retardoMs: Int = 250, duracionMs: Int = 1100): BigDecimal {
     val avance = rememberAvanceEntrada(retardoMs, duracionMs)
     return if (avance >= 1f) objetivo else objetivo.multiply(BigDecimal(avance.toString()))
+}
+
+/**
+ * Un número grande en una sola línea que achica su letra hasta entrar en el ancho disponible.
+ * Se mide con [textoFinal] (el valor ya contado), así la letra no cambia mientras el número cuenta.
+ */
+@Composable
+internal fun TextoQueEntra(
+    texto: String,
+    textoFinal: String,
+    estilo: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val medidor = rememberTextMeasurer()
+    BoxWithConstraints(modifier = modifier) {
+        val ancho = constraints.maxWidth
+        val tamano = remember(textoFinal, estilo, ancho) {
+            var actual = estilo.fontSize
+            val minimo = estilo.fontSize * 0.5f
+            while (actual > minimo &&
+                medidor.measure(textoFinal, estilo.copy(fontSize = actual, lineHeight = actual * 1.02f), maxLines = 1, softWrap = false).size.width > ancho
+            ) {
+                actual *= 0.92f
+            }
+            actual
+        }
+        Text(
+            text = texto,
+            style = estilo.copy(fontSize = tamano, lineHeight = tamano * 1.02f),
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
 }
 
 // ------------------------------------------------------------------ Decoración

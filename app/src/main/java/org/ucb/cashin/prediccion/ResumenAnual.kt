@@ -7,8 +7,11 @@ import org.ucb.cashin.model.Desafio
 import org.ucb.cashin.model.EstadoDesafio
 import org.ucb.cashin.model.EstadoDeuda
 import org.ucb.cashin.model.EstadoMeta
+import org.ucb.cashin.model.EstadoPlanificado
+import org.ucb.cashin.model.Frecuencia
 import org.ucb.cashin.model.MedioPago
 import org.ucb.cashin.model.Registro
+import org.ucb.cashin.model.RegistroPlanificado
 import org.ucb.cashin.model.ResumenDeuda
 import org.ucb.cashin.model.TipoDeuda
 import org.ucb.cashin.model.TipoRegistro
@@ -16,8 +19,12 @@ import org.ucb.cashin.model.TotalesMes
 import org.ucb.cashin.util.ZONA_BOLIVIA
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /*
  * "Tu 2026 con Cashin": el resumen del año en historias. Solo LEE lo que la persona ya anotó;
@@ -68,6 +75,14 @@ data class DatosResumen(
     val ahorros: List<AporteMeta> = emptyList(),
     val desafios: List<Desafio> = emptyList(),
     val deudas: List<ResumenDeuda> = emptyList(),
+    /** Perfil.creadoEn: cuándo se unió a Cashin; null si no se pudo leer. */
+    val creadoEn: Instant? = null,
+    /** Pagos e ingresos planificados vigentes (PlanificadoRepository.listar()). */
+    val planificados: List<RegistroPlanificado> = emptyList(),
+    /** Ahorros y retiros de la meta en curso, para estimarla como en Metas. */
+    val aportesMetaEnCurso: List<AporteMeta> = emptyList(),
+    /** Gasto fijo y recortable por categoría, como lo arma Metas; null si no se pudo leer. */
+    val desglose: DesgloseGastos? = null,
     val zona: ZoneId = ZONA_BOLIVIA,
 )
 
@@ -155,9 +170,99 @@ data class HistoriaLogros(
     val cobrada: Boolean = false,
 )
 
-enum class Personalidad { CAZADOR_DE_METAS, AHORRADOR_CONSTANTE, REY_DEL_QR, ANTOJADIZO, PRINCIPIANTE_VALIENTE }
+/** Mañana de 5 a 12, tarde de 12 a 19 y noche de 19 a 5 (hora de Bolivia). */
+enum class MomentoDia { MANANA, TARDE, NOCHE }
 
-enum class TipoFortaleza { RACHA, METAS, FAN_QR, ANOTACIONES, AHORRO, RETOS, DEUDAS, MEJOR_MES }
+data class HistoriaMomento(
+    val momento: MomentoDia,
+    /** Qué parte de las anotaciones del año cayó en ese momento. */
+    val porcentaje: Int,
+    /** Gasto del año por día de la semana, de lunes a domingo (siempre 7). */
+    val gastoPorDia: List<BigDecimal>,
+    /** El día de la semana con más gasto; null si no hubo gastos. */
+    val diaMasGasto: DayOfWeek?,
+) {
+    val montoDiaMasGasto: BigDecimal
+        get() = diaMasGasto?.let { gastoPorDia[it.value - 1] } ?: BigDecimal.ZERO
+}
+
+/** Lo justo de una categoría para nombrarla y pintarla. */
+data class CategoriaCorta(val id: String, val nombre: String, val icono: String?, val color: String?)
+
+data class GastoRecord(
+    val monto: BigDecimal,
+    val categoria: CategoriaCorta,
+    val nota: String?,
+    val fecha: LocalDate,
+)
+
+data class HistoriaRecords(
+    val mayor: GastoRecord,
+    /** null si hubo un solo gasto (sería el mismo que el mayor). */
+    val menor: GastoRecord?,
+    val diaMayor: LocalDate,
+    val montoDiaMayor: BigDecimal,
+)
+
+data class PagosFijos(
+    val cantidad: Int,
+    /** Lo que suman al mes (montoMensual de GastosFijos). */
+    val mensual: BigDecimal,
+    val mayorNombre: String,
+    val mayorMensual: BigDecimal,
+)
+
+data class HistoriaIngresos(
+    val total: BigDecimal,
+    /** La categoría de ingreso que más aportó, con su porcentaje. */
+    val fuente: CategoriaDelAnio,
+    /** De cada 100 que entraron, cuánto sobró (nunca negativo). */
+    val ahorroPorCien: Int,
+    /** Gastó más de lo que entró en el año. */
+    val gastoMasDeLoQueEntro: Boolean,
+    /** null si no tiene pagos fijos activos. */
+    val pagosFijos: PagosFijos?,
+)
+
+/** Las 7 secciones de Cashin que cuenta "Así usaste Cashin". */
+enum class Seccion { ANOTAR, METAS, DESAFIOS, DEUDAS, PAGOS_FIJOS, CATEGORIAS_PROPIAS, RACHA_XP }
+
+/**
+ * [cantidad] 0 = no la usó. [extra] solo lo usa Pagos fijos: los ingresos fijos, que se cuentan
+ * aparte para que [cantidad] sea lo mismo que la tarjeta de pagos fijos y la personalidad.
+ */
+data class UsoSeccion(val seccion: Seccion, val cantidad: Int, val extra: Int = 0) {
+    val usada: Boolean get() = cantidad > 0 || extra > 0
+}
+
+data class HistoriaUso(val secciones: List<UsoSeccion>) {
+    val usadas: Int get() = secciones.count { it.usada }
+}
+
+data class MetaFutura(
+    val nombre: String,
+    /** Cuándo la cumpliría al ritmo actual (estimarMeta). */
+    val fecha: LocalDate,
+    /** Lo que el motor ve recortable por mes; null si no hay un recorte que valga la pena. */
+    val ahorroExtra: BigDecimal?,
+    /** Cuántas semanas antes llegaría ahorrando [ahorroExtra] más; null si no cambia nada. */
+    val semanasAntes: Int?,
+)
+
+data class HistoriaFuturo(
+    /** Primer día del mes pronosticado (enero si se ve en diciembre o en enero). */
+    val mes: LocalDate,
+    val pronostico: Pronostico,
+    val meta: MetaFutura?,
+)
+
+enum class Personalidad {
+    CAZADOR_DE_METAS, AHORRADOR_CONSTANTE, PLANIFICADOR, REY_DEL_QR, NOCTAMBULO, ANTOJADIZO, PRINCIPIANTE_VALIENTE,
+}
+
+enum class TipoFortaleza {
+    RACHA, METAS, FAN_QR, ANOTACIONES, AHORRO, RETOS, DEUDAS, MEJOR_MES, NOCTAMBULO, PAGOS_FIJOS, TASA_AHORRO,
+}
 
 /** Una píldora de la historia de personalidad, siempre con un dato real. */
 data class Fortaleza(
@@ -168,7 +273,10 @@ data class Fortaleza(
 )
 
 /** Las historias en el orden en que se ven. */
-enum class Historia { INTRO, ANOTACIONES, RACHA, CATEGORIAS, MESES, METAS, LOGROS, PERSONALIDAD, COMPARTIR, MUY_POCO }
+enum class Historia {
+    INTRO, ANOTACIONES, MOMENTO, RACHA, CATEGORIAS, RECORDS, MESES, INGRESOS, METAS, LOGROS, USO, FUTURO,
+    PERSONALIDAD, COMPARTIR, MUY_POCO,
+}
 
 data class ResumenAnual(
     val anio: Int,
@@ -187,6 +295,13 @@ data class ResumenAnual(
     val logros: HistoriaLogros?,
     val personalidad: Personalidad,
     val fortalezas: List<Fortaleza>,
+    /** "Te uniste a Cashin el …": Perfil.creadoEn o, si no hay, la primera anotación del año. */
+    val unidoEl: LocalDate? = null,
+    val momento: HistoriaMomento? = null,
+    val records: HistoriaRecords? = null,
+    val ingresos: HistoriaIngresos? = null,
+    val uso: HistoriaUso? = null,
+    val futuro: HistoriaFuturo? = null,
 ) {
     /** Las historias que se van a ver: las que no tienen datos se saltan. */
     val historias: List<Historia>
@@ -196,11 +311,16 @@ data class ResumenAnual(
             buildList {
                 add(Historia.INTRO)
                 if (anotaciones != null) add(Historia.ANOTACIONES)
+                if (momento != null) add(Historia.MOMENTO)
                 if (racha != null) add(Historia.RACHA)
                 if (categorias != null) add(Historia.CATEGORIAS)
+                if (records != null) add(Historia.RECORDS)
                 if (meses != null) add(Historia.MESES)
+                if (ingresos != null) add(Historia.INGRESOS)
                 if (metas != null) add(Historia.METAS)
                 if (logros != null) add(Historia.LOGROS)
+                if (uso != null) add(Historia.USO)
+                if (futuro != null) add(Historia.FUTURO)
                 add(Historia.PERSONALIDAD)
                 add(Historia.COMPARTIR)
             }
@@ -223,9 +343,17 @@ fun resumirAnio(datos: DatosResumen): ResumenAnual {
     val meses = historiaMeses(datos.meses, anio, datos.hoy)
     val metas = historiaMetas(datos, anio)
     val logros = historiaLogros(datos, anio)
+    val momento = historiaMomento(registros, datos.zona)
+    val records = historiaRecords(registros, datos.categorias, datos.zona)
+    val pagosFijos = pagosFijos(datos.planificados)
+    val ingresos = historiaIngresos(registros, datos.categorias, pagosFijos)
+    val uso = historiaUso(datos, registros.size, anio, pagosFijos?.cantidad ?: 0)
+    val futuro = historiaFuturo(datos)
 
     // Entre gastos e ingresos, igual que el medio favorito de la historia de anotaciones.
     val porcentajeQr = porcentajeDe(registros.count { it.medioPago == MedioPago.QR }, total)
+    val porcentajeNoche = porcentajeDe(registros.count { momentoDe(it.fechaHora, datos.zona) == MomentoDia.NOCHE }, total)
+    val tasaAhorro = ingresos?.takeUnless { it.gastoMasDeLoQueEntro }?.ahorroPorCien
     val ahorroMetas = metas?.totalAhorrado ?: BigDecimal.ZERO
     val personalidad = elegirPersonalidad(
         metasLogradas = datos.metasLogradas,
@@ -233,7 +361,11 @@ fun resumirAnio(datos: DatosResumen): ResumenAnual {
         ahorroEnMetas = ahorroMetas,
         porcentajeQr = porcentajeQr,
         grupoTop = categorias?.top?.grupo,
+        pagosFijos = pagosFijos?.cantidad ?: 0,
+        tasaAhorro = tasaAhorro,
+        porcentajeNoche = porcentajeNoche,
     )
+    val unidoEl = datos.creadoEn?.atZone(datos.zona)?.toLocalDate() ?: dias.firstOrNull()
 
     val resumen = ResumenAnual(
         anio = anio,
@@ -250,8 +382,15 @@ fun resumirAnio(datos: DatosResumen): ResumenAnual {
         logros = if (muyPoco) null else logros,
         personalidad = personalidad,
         fortalezas = emptyList(),
+        unidoEl = unidoEl,
+        momento = if (muyPoco) null else momento,
+        records = if (muyPoco) null else records,
+        ingresos = if (muyPoco) null else ingresos,
+        uso = if (muyPoco) null else uso,
+        futuro = if (muyPoco) null else futuro,
     )
-    return resumen.copy(fortalezas = fortalezas(resumen, datos.metasLogradas, porcentajeQr))
+    val extras = FortalezasExtra(porcentajeNoche = porcentajeNoche, pagosFijos = pagosFijos?.cantidad ?: 0, tasaAhorro = tasaAhorro)
+    return resumen.copy(fortalezas = fortalezas(resumen, datos.metasLogradas, porcentajeQr, extras))
 }
 
 // ------------------------------------------------------------------ Anotaciones
@@ -436,7 +575,220 @@ private fun historiaLogros(datos: DatosResumen, anio: Int): HistoriaLogros? {
     )
 }
 
+// ------------------------------------------------------------------ Tu momento favorito
+
+/** El momento del día de una hora (0 a 23): mañana de 5 a 12, tarde de 12 a 19, noche de 19 a 5. */
+fun momentoDelDia(hora: Int): MomentoDia = when (hora) {
+    in 5..11 -> MomentoDia.MANANA
+    in 12..18 -> MomentoDia.TARDE
+    else -> MomentoDia.NOCHE
+}
+
+/** El momento del día de una anotación, en la hora de [zona] (Bolivia). */
+fun momentoDe(instante: Instant, zona: ZoneId = ZONA_BOLIVIA): MomentoDia = momentoDelDia(instante.atZone(zona).hour)
+
+private fun historiaMomento(registros: List<Registro>, zona: ZoneId): HistoriaMomento? {
+    if (registros.isEmpty()) return null
+    val conteo = registros.groupingBy { momentoDe(it.fechaHora, zona) }.eachCount()
+    // Si empatan, gana el que va primero en el día.
+    val favorito = MomentoDia.entries.maxBy { conteo[it] ?: 0 }
+    val gastoPorDia = gastoPorDiaDeLaSemana(registros, zona)
+    return HistoriaMomento(
+        momento = favorito,
+        porcentaje = porcentajeDe(conteo[favorito] ?: 0, registros.size),
+        gastoPorDia = gastoPorDia,
+        diaMasGasto = diaDeMasGasto(gastoPorDia),
+    )
+}
+
+/** Suma de los gastos de cada día de la semana, de lunes (0) a domingo (6), en hora de Bolivia. */
+fun gastoPorDiaDeLaSemana(registros: List<Registro>, zona: ZoneId = ZONA_BOLIVIA): List<BigDecimal> {
+    val sumas = MutableList(7) { BigDecimal.ZERO }
+    registros.filter { it.tipo == TipoRegistro.GASTO && it.monto.signum() > 0 }.forEach {
+        val dia = it.fechaHora.atZone(zona).dayOfWeek.value - 1
+        sumas[dia] = sumas[dia] + it.monto
+    }
+    return sumas
+}
+
+/** El día con más gasto; si empatan, el primero de la semana. Null si no hubo gastos. */
+fun diaDeMasGasto(gastoPorDia: List<BigDecimal>): DayOfWeek? {
+    val maximo = gastoPorDia.maxOrNull() ?: return null
+    if (maximo.signum() <= 0) return null
+    return DayOfWeek.of(gastoPorDia.indexOfFirst { it.compareTo(maximo) == 0 } + 1)
+}
+
+// ------------------------------------------------------------------ Tus récords
+
+private fun historiaRecords(registros: List<Registro>, categorias: List<Categoria>, zona: ZoneId): HistoriaRecords? {
+    val gastos = registros.filter { it.tipo == TipoRegistro.GASTO && it.monto.signum() > 0 }
+    if (gastos.isEmpty()) return null
+    val porId = categorias.associateBy { it.id }
+    fun record(r: Registro): GastoRecord {
+        val categoria = porId[r.categoriaId]
+        return GastoRecord(
+            monto = r.monto,
+            categoria = CategoriaCorta(r.categoriaId, categoria?.nombre.orEmpty(), categoria?.icono, categoria?.color),
+            nota = r.nota?.trim()?.takeIf { it.isNotEmpty() },
+            fecha = r.fechaHora.atZone(zona).toLocalDate(),
+        )
+    }
+    // Si empatan, el mayor es el más reciente y el menor también.
+    val mayor = gastos.maxWith(compareBy<Registro> { it.monto }.thenBy { it.fechaHora })
+    val menor = gastos.minWith(compareBy<Registro> { it.monto }.thenByDescending { it.fechaHora })
+    val porDia = gastos.groupBy { it.fechaHora.atZone(zona).toLocalDate() }
+        .map { (dia, lista) -> dia to lista.fold(BigDecimal.ZERO) { suma, r -> suma + r.monto } }
+    val diaMayor = porDia.maxWith(compareBy<Pair<LocalDate, BigDecimal>> { it.second }.thenBy { it.first })
+    return HistoriaRecords(
+        mayor = record(mayor),
+        // Con un solo gasto, o si todos costaron lo mismo, no hay "más pequeño" que contar.
+        menor = record(menor).takeIf { menor.monto.compareTo(mayor.monto) != 0 },
+        diaMayor = diaMayor.first,
+        montoDiaMayor = diaMayor.second,
+    )
+}
+
+// ------------------------------------------------------------------ Ingresos y pagos fijos
+
+/** Los pagos fijos activos (gastos que se repiten), con lo que suman al mes. Null si no hay. */
+fun pagosFijos(planificados: List<RegistroPlanificado>): PagosFijos? {
+    val mensuales = planificados.mapNotNull { p -> p.montoMensual()?.let { p to it } }
+    if (mensuales.isEmpty()) return null
+    val mayor = mensuales.maxBy { it.second }
+    return PagosFijos(
+        cantidad = mensuales.size,
+        mensual = mensuales.fold(BigDecimal.ZERO) { suma, par -> suma + par.second },
+        mayorNombre = mayor.first.nombre,
+        mayorMensual = mayor.second,
+    )
+}
+
+/** Ingresos activos que se repiten (como el sueldo): el mismo criterio que montoMensual() para los gastos. */
+fun ingresosFijos(planificados: List<RegistroPlanificado>): Int = planificados.count {
+    it.tipo == TipoRegistro.INGRESO && it.estado == EstadoPlanificado.ACTIVO && it.frecuencia != Frecuencia.UNICA
+}
+
+/**
+ * De cada 100 que entraron, cuánto sobró: (ingresos − gastos) ÷ ingresos, redondeado hacia abajo
+ * para no prometer de más. Null si no entró nada; nunca negativo (ver [HistoriaIngresos.gastoMasDeLoQueEntro]).
+ */
+fun ahorroPorCadaCien(ingresos: BigDecimal, gastos: BigDecimal): Int? {
+    if (ingresos.signum() <= 0) return null
+    val sobrante = ingresos - gastos
+    if (sobrante.signum() <= 0) return 0
+    return sobrante.multiply(BigDecimal(100)).divide(ingresos, 0, RoundingMode.DOWN).toInt()
+}
+
+private fun historiaIngresos(
+    registros: List<Registro>,
+    categorias: List<Categoria>,
+    pagosFijos: PagosFijos?,
+): HistoriaIngresos? {
+    val ingresos = registros.filter { it.tipo == TipoRegistro.INGRESO && it.monto.signum() > 0 }
+    if (ingresos.isEmpty()) return null
+    val total = ingresos.fold(BigDecimal.ZERO) { suma, r -> suma + r.monto }
+    val gastos = registros.filter { it.tipo == TipoRegistro.GASTO && it.monto.signum() > 0 }
+        .fold(BigDecimal.ZERO) { suma, r -> suma + r.monto }
+    val sumas = ingresos.groupBy { it.categoriaId }
+        .map { (id, lista) -> id to lista.fold(BigDecimal.ZERO) { suma, r -> suma + r.monto } }
+        .sortedByDescending { it.second }
+    val porcentajes = porcentajesQueSuman100(sumas.map { it.second })
+    val (idTop, montoTop) = sumas.first()
+    val categoria = categorias.find { it.id == idTop }
+    val nombre = categoria?.nombre.orEmpty()
+    return HistoriaIngresos(
+        total = total,
+        fuente = CategoriaDelAnio(
+            id = idTop,
+            nombre = nombre,
+            icono = categoria?.icono,
+            color = categoria?.color,
+            monto = montoTop,
+            porcentaje = porcentajes.first(),
+            grupo = grupoDeCategoria(nombre, categoria?.icono),
+        ),
+        ahorroPorCien = ahorroPorCadaCien(total, gastos) ?: 0,
+        gastoMasDeLoQueEntro = gastos > total,
+        pagosFijos = pagosFijos,
+    )
+}
+
+// ------------------------------------------------------------------ Así usaste Cashin
+
+/** Qué secciones de Cashin usó en el año y cuánto. Siempre hay al menos una: anotar. */
+private fun historiaUso(datos: DatosResumen, totalAnotaciones: Int, anio: Int, pagosFijos: Int): HistoriaUso {
+    val desafios = datos.desafios.count { it.estado == EstadoDesafio.CUMPLIDO && it.fechaFin.year == anio }
+    return HistoriaUso(
+        listOf(
+            UsoSeccion(Seccion.ANOTAR, totalAnotaciones),
+            UsoSeccion(Seccion.METAS, maxOf(datos.metas.size, datos.metasLogradas)),
+            UsoSeccion(Seccion.DESAFIOS, desafios),
+            UsoSeccion(Seccion.DEUDAS, datos.deudas.size),
+            // Los mismos que la tarjeta de pagos fijos; los ingresos fijos van aparte.
+            UsoSeccion(Seccion.PAGOS_FIJOS, pagosFijos, extra = ingresosFijos(datos.planificados)),
+            UsoSeccion(Seccion.CATEGORIAS_PROPIAS, datos.categorias.count { it.usuarioId != null }),
+            // La racha y el XP van juntos: se cuenta el XP que ganó.
+            UsoSeccion(Seccion.RACHA_XP, datos.xp),
+        ),
+    )
+}
+
+// ------------------------------------------------------------------ Lo que viene
+
+/** El mismo mínimo que usa el detalle de la meta para sugerir un recorte. */
+private val RECORTE_MINIMO = BigDecimal.TEN
+
+/**
+ * Con el mismo motor de la app: el gasto del mes que viene (enero si se ve en diciembre o en enero)
+ * y, si hay meta en curso, cuándo se cumpliría (estimarMeta, como en Metas).
+ * Null si el motor no tiene datos (SIN_DATOS): no se inventa nada.
+ */
+private fun historiaFuturo(datos: DatosResumen): HistoriaFuturo? {
+    val hoy = datos.hoy
+    val serieGastos = construirSerie(datos.meses, hoy) { it.totalGastos }
+    val delMes = pronosticarSiguienteMes(serieGastos)
+    val (mes, pronostico) = if (hoy.monthValue == 1) {
+        // En enero, el mes que viene ya empezó: es el que sigue a la serie de meses completos.
+        hoy.withDayOfMonth(1) to delMes
+    } else {
+        val actual = YearMonth.from(hoy)
+        val gastoActual = datos.meses.filter { YearMonth.from(it.mes) == actual }
+            .fold(BigDecimal.ZERO) { suma, m -> suma + m.totalGastos }
+        val proyeccion = proyectarMesActual(gastoActual, hoy, delMes)
+        hoy.withDayOfMonth(1).plusMonths(1) to pronosticarProximoMes(serieGastos, proyeccion, hoy)
+    }
+    if (pronostico.confianza == Confianza.SIN_DATOS) return null
+    return HistoriaFuturo(mes = mes, pronostico = pronostico, meta = metaFutura(datos, delMes))
+}
+
+private fun metaFutura(datos: DatosResumen, pronosticoGastos: Pronostico): MetaFutura? {
+    val meta = elegirMetaPrincipal(datos.metas) ?: return null
+    val ingresos = pronosticarSiguienteMes(construirSerie(datos.meses, datos.hoy) { it.totalIngresos })
+    val estimacion = estimarMeta(meta, datos.aportesMetaEnCurso, ingresos, pronosticoGastos, datos.hoy, datos.desglose)
+    val fecha = estimacion.fechaEstimada?.takeIf { !estimacion.alcanzada } ?: return null
+
+    // "Si ahorras Bs X más": X es lo que el motor ve recortable (como en el detalle de la meta).
+    val extra = datos.desglose?.porCategoria?.maxOfOrNull { it.recortable }?.takeIf { it >= RECORTE_MINIMO }
+    val semanas = extra?.let {
+        val meses = estimacion.faltante.divide(estimacion.ahorroMensual + it, 0, RoundingMode.CEILING).toLong()
+        ChronoUnit.WEEKS.between(datos.hoy.plusMonths(meses), fecha).toInt()
+    }?.takeIf { it >= 1 }
+    return MetaFutura(
+        nombre = meta.nombre,
+        fecha = fecha,
+        ahorroExtra = extra?.takeIf { semanas != null },
+        semanasAntes = semanas,
+    )
+}
+
 // ------------------------------------------------------------------ Personalidad
+
+private const val METAS_CAZADOR = 2
+private const val RACHA_AHORRADOR = 7
+private const val PAGOS_PLANIFICADOR = 3
+private const val TASA_PLANIFICADOR = 10
+private const val PORCENTAJE_QR = 50
+private const val PORCENTAJE_NOCHE = 50
 
 /** La primera que se cumpla, en este orden. */
 fun elegirPersonalidad(
@@ -445,22 +797,52 @@ fun elegirPersonalidad(
     ahorroEnMetas: BigDecimal,
     porcentajeQr: Int,
     grupoTop: GrupoCategoria?,
+    pagosFijos: Int = 0,
+    /** De cada 100 que entraron, cuánto sobró; null si no hubo ingresos o gastó más de lo que entró. */
+    tasaAhorro: Int? = null,
+    porcentajeNoche: Int = 0,
 ): Personalidad = when {
-    metasLogradas >= 2 -> Personalidad.CAZADOR_DE_METAS
-    mejorRacha >= 7 && ahorroEnMetas.signum() > 0 -> Personalidad.AHORRADOR_CONSTANTE
-    porcentajeQr >= 50 -> Personalidad.REY_DEL_QR
+    metasLogradas >= METAS_CAZADOR -> Personalidad.CAZADOR_DE_METAS
+    mejorRacha >= RACHA_AHORRADOR && ahorroEnMetas.signum() > 0 -> Personalidad.AHORRADOR_CONSTANTE
+    pagosFijos >= PAGOS_PLANIFICADOR && (tasaAhorro ?: 0) >= TASA_PLANIFICADOR -> Personalidad.PLANIFICADOR
+    porcentajeQr >= PORCENTAJE_QR -> Personalidad.REY_DEL_QR
+    porcentajeNoche >= PORCENTAJE_NOCHE -> Personalidad.NOCTAMBULO
     grupoTop == GrupoCategoria.COMIDA || grupoTop == GrupoCategoria.DIVERSION -> Personalidad.ANTOJADIZO
     else -> Personalidad.PRINCIPIANTE_VALIENTE
 }
 
-/** Hasta 3 fortalezas, todas con datos reales y en orden de lo más llamativo. */
-private fun fortalezas(resumen: ResumenAnual, metasLogradas: Int, porcentajeQr: Int): List<Fortaleza> = buildList {
+/** Los datos de las fortalezas nuevas, que no están en las historias. */
+private data class FortalezasExtra(val porcentajeNoche: Int, val pagosFijos: Int, val tasaAhorro: Int?)
+
+/** Las fortalezas que explican cada personalidad: van primero. */
+private fun Personalidad.fortalezasPropias(): Set<TipoFortaleza> = when (this) {
+    Personalidad.CAZADOR_DE_METAS -> setOf(TipoFortaleza.METAS)
+    Personalidad.AHORRADOR_CONSTANTE -> setOf(TipoFortaleza.RACHA, TipoFortaleza.AHORRO)
+    Personalidad.PLANIFICADOR -> setOf(TipoFortaleza.PAGOS_FIJOS, TipoFortaleza.TASA_AHORRO)
+    Personalidad.REY_DEL_QR -> setOf(TipoFortaleza.FAN_QR)
+    Personalidad.NOCTAMBULO -> setOf(TipoFortaleza.NOCTAMBULO)
+    Personalidad.ANTOJADIZO, Personalidad.PRINCIPIANTE_VALIENTE -> emptySet()
+}
+
+/** Hasta 3 fortalezas, todas con datos reales: primero las de su personalidad, luego lo más llamativo. */
+private fun fortalezas(
+    resumen: ResumenAnual,
+    metasLogradas: Int,
+    porcentajeQr: Int,
+    extras: FortalezasExtra,
+): List<Fortaleza> = buildList {
     resumen.racha?.let { add(Fortaleza(TipoFortaleza.RACHA, cantidad = it.dias)) }
     if (metasLogradas > 0) add(Fortaleza(TipoFortaleza.METAS, cantidad = metasLogradas))
-    if (porcentajeQr >= 50) add(Fortaleza(TipoFortaleza.FAN_QR, cantidad = porcentajeQr))
+    if (porcentajeQr >= PORCENTAJE_QR) add(Fortaleza(TipoFortaleza.FAN_QR, cantidad = porcentajeQr))
+    if (extras.porcentajeNoche >= PORCENTAJE_NOCHE) add(Fortaleza(TipoFortaleza.NOCTAMBULO, cantidad = extras.porcentajeNoche))
+    extras.tasaAhorro?.takeIf { it >= TASA_PLANIFICADOR }?.let { add(Fortaleza(TipoFortaleza.TASA_AHORRO, cantidad = it)) }
+    if (extras.pagosFijos > 0) add(Fortaleza(TipoFortaleza.PAGOS_FIJOS, cantidad = extras.pagosFijos))
     resumen.metas?.totalAhorrado?.takeIf { it.signum() > 0 }?.let { add(Fortaleza(TipoFortaleza.AHORRO, monto = it)) }
     resumen.logros?.desafiosCumplidos?.takeIf { it > 0 }?.let { add(Fortaleza(TipoFortaleza.RETOS, cantidad = it)) }
     resumen.logros?.deudasSaldadas?.takeIf { it > 0 }?.let { add(Fortaleza(TipoFortaleza.DEUDAS, cantidad = it)) }
     resumen.meses?.mejor?.let { add(Fortaleza(TipoFortaleza.MEJOR_MES, mes = it.mes)) }
     if (resumen.totalAnotaciones > 0) add(Fortaleza(TipoFortaleza.ANOTACIONES, cantidad = resumen.totalAnotaciones))
+}.let { lista ->
+    val propias = resumen.personalidad.fortalezasPropias()
+    lista.sortedByDescending { it.tipo in propias }
 }.take(3)

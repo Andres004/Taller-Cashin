@@ -3,7 +3,21 @@ package org.ucb.cashin.ui.resumen
 import org.ucb.cashin.model.AvanceMeta
 import org.ucb.cashin.model.EstadoMeta
 import org.ucb.cashin.model.MedioPago
+import org.ucb.cashin.prediccion.CategoriaCorta
 import org.ucb.cashin.prediccion.CategoriaDelAnio
+import org.ucb.cashin.prediccion.Confianza
+import org.ucb.cashin.prediccion.GastoRecord
+import org.ucb.cashin.prediccion.HistoriaFuturo
+import org.ucb.cashin.prediccion.HistoriaIngresos
+import org.ucb.cashin.prediccion.HistoriaMomento
+import org.ucb.cashin.prediccion.HistoriaRecords
+import org.ucb.cashin.prediccion.HistoriaUso
+import org.ucb.cashin.prediccion.MetaFutura
+import org.ucb.cashin.prediccion.MomentoDia
+import org.ucb.cashin.prediccion.PagosFijos
+import org.ucb.cashin.prediccion.Pronostico
+import org.ucb.cashin.prediccion.Seccion
+import org.ucb.cashin.prediccion.UsoSeccion
 import org.ucb.cashin.prediccion.Fortaleza
 import org.ucb.cashin.prediccion.GrupoCategoria
 import org.ucb.cashin.prediccion.HistoriaAnotaciones
@@ -18,6 +32,7 @@ import org.ucb.cashin.prediccion.Personalidad
 import org.ucb.cashin.prediccion.ResumenAnual
 import org.ucb.cashin.prediccion.TipoFortaleza
 import java.math.BigDecimal
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /* Datos de ejemplo SOLO para las vistas previas (@Preview) de las historias. */
@@ -91,9 +106,45 @@ internal val resumenDeEjemplo = ResumenAnual(
     ),
     personalidad = Personalidad.REY_DEL_QR,
     fortalezas = listOf(
+        Fortaleza(TipoFortaleza.FAN_QR, cantidad = 61),
         Fortaleza(TipoFortaleza.RACHA, cantidad = 12),
         Fortaleza(TipoFortaleza.METAS, cantidad = 1),
-        Fortaleza(TipoFortaleza.FAN_QR, cantidad = 61),
+    ),
+    unidoEl = LocalDate.of(2026, 3, 4),
+    momento = HistoriaMomento(
+        momento = MomentoDia.NOCHE,
+        porcentaje = 47,
+        gastoPorDia = listOf("610", "540", "580", "700", "1490", "1320", "1080").map(::bd),
+        diaMasGasto = DayOfWeek.FRIDAY,
+    ),
+    records = HistoriaRecords(
+        mayor = GastoRecord(bd("1450"), CategoriaCorta("trans", "Transporte", "bus", "#2E7D32"), "Pasaje a Santa Cruz", LocalDate.of(2026, 7, 18)),
+        menor = GastoRecord(bd("1.50"), CategoriaCorta("alim", "Alimentación", "restaurant", "#4CAF50"), "Chicle", LocalDate.of(2026, 4, 2)),
+        diaMayor = LocalDate.of(2026, 7, 18),
+        montoDiaMayor = bd("1620"),
+    ),
+    ingresos = HistoriaIngresos(
+        total = bd("38400"),
+        fuente = CategoriaDelAnio("sueldo", "Sueldo", "work", "#2E7D32", bd("33600"), 88),
+        ahorroPorCien = 18,
+        gastoMasDeLoQueEntro = false,
+        pagosFijos = PagosFijos(cantidad = 4, mensual = bd("1910"), mayorNombre = "Alquiler", mayorMensual = bd("1500")),
+    ),
+    uso = HistoriaUso(
+        listOf(
+            UsoSeccion(Seccion.ANOTAR, 186),
+            UsoSeccion(Seccion.METAS, 2),
+            UsoSeccion(Seccion.DESAFIOS, 14),
+            UsoSeccion(Seccion.DEUDAS, 3),
+            UsoSeccion(Seccion.PAGOS_FIJOS, 4, extra = 1),
+            UsoSeccion(Seccion.CATEGORIAS_PROPIAS, 0),
+            UsoSeccion(Seccion.RACHA_XP, 900),
+        ),
+    ),
+    futuro = HistoriaFuturo(
+        mes = LocalDate.of(2027, 1, 1),
+        pronostico = Pronostico(bd("2930.00"), bd("2640.00"), bd("3220.00"), Confianza.ALTA, 6),
+        meta = MetaFutura("Celular nuevo", LocalDate.of(2027, 5, 16), bd("120"), 4),
     ),
 )
 
@@ -108,4 +159,9 @@ internal val resumenMuyPocoDeEjemplo = resumenDeEjemplo.copy(
     logros = null,
     personalidad = Personalidad.PRINCIPIANTE_VALIENTE,
     fortalezas = emptyList(),
+    momento = null,
+    records = null,
+    ingresos = null,
+    uso = null,
+    futuro = null,
 )

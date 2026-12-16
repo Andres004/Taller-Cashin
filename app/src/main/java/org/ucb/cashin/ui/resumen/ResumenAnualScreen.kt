@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import org.ucb.cashin.prediccion.Historia
 import org.ucb.cashin.prediccion.ResumenAnual
+import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.components.EstadoCargando
 import org.ucb.cashin.ui.components.EstadoError
 import org.ucb.cashin.ui.components.mensaje
@@ -78,7 +79,7 @@ fun ResumenAnualScreen(
 
     val resumen = estado.resumen
     when {
-        resumen != null -> HistoriasDelAnio(resumen = resumen, onCerrar = onCerrar)
+        resumen != null -> HistoriasDelAnio(resumen = resumen, onCerrar = onCerrar, primeraVez = estado.primeraVez)
         estado.error != null -> Box(modifier = Modifier.fillMaxSize().background(Crema).safeDrawingPadding()) {
             EstadoError(mensaje = estado.error?.mensaje().orEmpty(), onReintentar = viewModel::cargar)
             EncabezadoHistoria(anio = 0, color = Historia.CATEGORIAS.colorTexto(), onCerrar = onCerrar, conTitulo = false)
@@ -89,7 +90,7 @@ fun ResumenAnualScreen(
 
 /** Solo dibuja: las historias del [resumen], con sus barras, gestos y avance automático. */
 @Composable
-fun HistoriasDelAnio(resumen: ResumenAnual, onCerrar: () -> Unit, indiceInicial: Int = 0) {
+fun HistoriasDelAnio(resumen: ResumenAnual, onCerrar: () -> Unit, indiceInicial: Int = 0, primeraVez: Boolean = false) {
     val historias = resumen.historias
     var indice by rememberSaveable { mutableIntStateOf(indiceInicial.coerceIn(0, historias.lastIndex)) }
     var pausado by remember { mutableStateOf(false) }
@@ -197,6 +198,8 @@ fun HistoriasDelAnio(resumen: ResumenAnual, onCerrar: () -> Unit, indiceInicial:
                     historia = historias[actual],
                     resumen = resumen,
                     relleno = relleno,
+                    primeraVez = primeraVez,
+                    posesPrevias = posesAnteriores(resumen, actual, primeraVez),
                     onSiguiente = { irA(actual + 1) },
                     onVerDeNuevo = { irA(0) },
                     onCerrar = onCerrar,
@@ -211,19 +214,26 @@ private fun ContenidoHistoria(
     historia: Historia,
     resumen: ResumenAnual,
     relleno: PaddingValues,
+    primeraVez: Boolean,
+    posesPrevias: Set<RecursoCashi>,
     onSiguiente: () -> Unit,
     onVerDeNuevo: () -> Unit,
     onCerrar: () -> Unit,
 ) {
     when (historia) {
-        Historia.INTRO -> HistoriaIntro(resumen, relleno, onEmpezar = onSiguiente)
+        Historia.INTRO -> HistoriaIntro(resumen, relleno, onEmpezar = onSiguiente, primeraVez = primeraVez)
         Historia.ANOTACIONES -> resumen.anotaciones?.let { HistoriaAnotacionesDelAnio(it, relleno) }
+        Historia.MOMENTO -> resumen.momento?.let { HistoriaMomentoDelAnio(it, resumen.moneda, relleno) }
         Historia.RACHA -> resumen.racha?.let { HistoriaRachaDelAnio(it, resumen.anio, relleno) }
-        Historia.CATEGORIAS -> resumen.categorias?.let { HistoriaCategoriasDelAnio(it, resumen.moneda, relleno) }
+        Historia.CATEGORIAS -> resumen.categorias?.let { HistoriaCategoriasDelAnio(it, resumen.moneda, relleno, posesPrevias) }
+        Historia.RECORDS -> resumen.records?.let { HistoriaRecordsDelAnio(it, resumen.moneda, relleno) }
         Historia.MESES -> resumen.meses?.let { HistoriaMesesDelAnio(it, resumen.moneda, relleno) }
+        Historia.INGRESOS -> resumen.ingresos?.let { HistoriaIngresosDelAnio(it, resumen.moneda, resumen.anio, relleno) }
         Historia.METAS -> resumen.metas?.let { HistoriaMetasDelAnio(it, resumen.moneda, relleno) }
-        Historia.LOGROS -> resumen.logros?.let { HistoriaLogrosDelAnio(it, resumen.anio, relleno) }
-        Historia.PERSONALIDAD -> HistoriaPersonalidad(resumen, relleno)
+        Historia.LOGROS -> resumen.logros?.let { HistoriaLogrosDelAnio(it, resumen.anio, relleno, posesPrevias) }
+        Historia.USO -> resumen.uso?.let { HistoriaUsoDelAnio(it, resumen.anio, relleno) }
+        Historia.FUTURO -> resumen.futuro?.let { HistoriaFuturoDelAnio(it, resumen.moneda, resumen.anio, relleno) }
+        Historia.PERSONALIDAD -> HistoriaPersonalidad(resumen, relleno, posesPrevias)
         Historia.COMPARTIR -> HistoriaCompartir(resumen, relleno, onVerDeNuevo = onVerDeNuevo)
         Historia.MUY_POCO -> HistoriaMuyPoco(resumen, relleno, onCerrar = onCerrar)
     }

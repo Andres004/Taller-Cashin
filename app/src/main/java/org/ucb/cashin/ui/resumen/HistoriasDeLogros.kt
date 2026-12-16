@@ -153,10 +153,10 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
             )
         }
 
-        // Cashi con su mochila al pie del sendero.
+        // Cashi con su mochila al pie del sendero; si todavía no logró una meta, va caminando hacia ella.
         val (xInicio, yPie) = puntos.first()
         ImagenCashi(
-            RecursoCashi.CAMINO,
+            if (logro) RecursoCashi.CAMINO else RecursoCashi.METAS_VACIO,
             contentDescription = null,
             modifier = Modifier
                 .offset(xInicio - 44.dp, yPie - 70.dp)
@@ -227,12 +227,25 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
                 ),
         ) {
             TarjetaJuego {
-                Text(
-                    text = textoAhorroDelAnio(datos, moneda),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = VerdeOscuro,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Si logró una meta, el cofre lleno junto al total.
+                    if (logro) {
+                        ImagenCashi(
+                            RecursoCashi.META_COMPLETADA,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(end = 10.dp)
+                                .size(56.dp),
+                        )
+                    }
+                    Text(
+                        text = textoAhorroDelAnio(datos, moneda),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = VerdeOscuro,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 datos.metaEnCurso?.takeIf { it != datos.metaLograda }?.let { meta ->
                     Row(modifier = Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -315,7 +328,13 @@ private fun textoAhorroDelAnio(datos: HistoriaMetas, moneda: String): String {
 // ================================================================== 7. Desafíos y deudas
 
 @Composable
-internal fun HistoriaLogrosDelAnio(datos: HistoriaLogros, anio: Int, relleno: PaddingValues) {
+internal fun HistoriaLogrosDelAnio(
+    datos: HistoriaLogros,
+    anio: Int,
+    relleno: PaddingValues,
+    posesPrevias: Set<RecursoCashi> = emptySet(),
+) {
+    val chica = esPantallaChica()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -329,7 +348,7 @@ internal fun HistoriaLogrosDelAnio(datos: HistoriaLogros, anio: Int, relleno: Pa
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Aparece(0) { Text(stringResource(R.string.resumen_retos_cumplidos), style = EstiloEtiqueta, color = Negro) }
-                    Aparece(1) { Text(cumplidos.toString(), style = estiloGigante(112.sp), color = Negro, maxLines = 1) }
+                    Aparece(1) { Text(cumplidos.toString(), style = estiloGigante(if (chica) 92.sp else 112.sp), color = Negro, maxLines = 1) }
                     Aparece(2) {
                         Text(
                             text = pluralStringResource(R.plurals.resumen_desafios_ganados, datos.desafiosCumplidos),
@@ -349,7 +368,7 @@ internal fun HistoriaLogrosDelAnio(datos: HistoriaLogros, anio: Int, relleno: Pa
                     }
                 }
                 Aparece(2) {
-                    ImagenCashi(RecursoCashi.DESAFIO_CUMPLIDO, contentDescription = null, modifier = Modifier.size(150.dp))
+                    ImagenCashi(RecursoCashi.DESAFIO_CUMPLIDO, contentDescription = null, modifier = Modifier.size(if (chica) 124.dp else 150.dp))
                 }
             }
             if (datos.titulos.isNotEmpty()) {
@@ -382,27 +401,39 @@ internal fun HistoriaLogrosDelAnio(datos: HistoriaLogros, anio: Int, relleno: Pa
             }
         } else {
             Aparece(0, modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ImagenCashi(RecursoCashi.DESAFIO_CUMPLIDO, contentDescription = null, modifier = Modifier.size(200.dp))
+                ImagenCashi(RecursoCashi.DESAFIO_CUMPLIDO, contentDescription = null, modifier = Modifier.size(if (chica) 170.dp else 200.dp))
             }
         }
         if (datos.deudasSaldadas > 0) {
             Aparece(5) {
                 TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro) {
-                    Text(stringResource(R.string.resumen_cuentas_claras), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
-                    Text(
-                        text = pluralStringResource(R.plurals.resumen_saldaste, datos.deudasSaldadas, datos.deudasSaldadas),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Blanco,
-                    )
-                    datos.contraparte?.let { quien ->
-                        Text(
-                            text = stringResource(
-                                if (datos.cobrada) R.string.resumen_ya_te_pago else R.string.resumen_ya_no_debes,
-                                quien,
-                                anio + 1,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Blanco.copy(alpha = 0.85f),
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.resumen_cuentas_claras), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                            Text(
+                                text = pluralStringResource(R.plurals.resumen_saldaste, datos.deudasSaldadas, datos.deudasSaldadas),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Blanco,
+                            )
+                            datos.contraparte?.let { quien ->
+                                Text(
+                                    text = stringResource(
+                                        if (datos.cobrada) R.string.resumen_ya_te_pago else R.string.resumen_ya_no_debes,
+                                        quien,
+                                        anio + 1,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Blanco.copy(alpha = 0.85f),
+                                )
+                            }
+                        }
+                        // Cashi con su cofre: lo que ya no se debe también es ahorro.
+                        ImagenCashi(
+                            primeraPoseDistinta(listOf(RecursoCashi.AHORRO, RecursoCashi.FELIZ), posesPrevias),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(if (chica) 60.dp else 72.dp),
                         )
                     }
                 }
@@ -416,7 +447,9 @@ internal fun HistoriaLogrosDelAnio(datos: HistoriaLogros, anio: Int, relleno: Pa
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues) {
+internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues, posesPrevias: Set<RecursoCashi> = emptySet()) {
+    val chica = esPantallaChica()
+    val pose = primeraPoseDistinta(listOf(resumen.personalidad.poseCashi(), RecursoCashi.CELEBRANDO), posesPrevias)
     var confeti by remember { mutableStateOf(true) }
     val enVistaPrevia = LocalInspectionMode.current
     Box(modifier = Modifier.fillMaxSize()) {
@@ -432,11 +465,11 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues)
             Aparece(0) {
                 Text(stringResource(R.string.resumen_personalidad_es), style = EstiloEtiqueta, color = NaranjaClaro, textAlign = TextAlign.Center)
             }
-            Aparece(1, contentAlignment = Alignment.Center) { CashiConLentes() }
+            Aparece(1, contentAlignment = Alignment.Center) { CashiEnMedalla(pose, if (chica) 212.dp else 250.dp) }
             Aparece(2) {
                 Text(
                     text = stringResource(resumen.personalidad.nombre()),
-                    style = estiloGigante(36.sp),
+                    style = estiloGigante(if (chica) 32.sp else 36.sp),
                     color = Blanco,
                     textAlign = TextAlign.Center,
                 )
@@ -476,15 +509,15 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues)
     }
 }
 
-/** Cashi con lentes en un círculo de borde punteado dorado, con destellos alrededor. */
+/** Cashi (con la pose de su personalidad) en un círculo de borde punteado dorado, con destellos alrededor. */
 @Composable
-private fun CashiConLentes() {
+private fun CashiEnMedalla(pose: RecursoCashi, tamano: Dp) {
     val enVistaPrevia = LocalInspectionMode.current
     val transicion = rememberInfiniteTransition(label = "destellos")
     val giro by transicion.animateFloat(0f, 360f, infiniteRepeatable(tween(16000, easing = LinearEasing)), label = "giro")
     val brillo by transicion.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "brillo")
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(250.dp).padding(vertical = 8.dp)) {
-        Canvas(modifier = Modifier.size(210.dp)) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(tamano).padding(vertical = 8.dp)) {
+        Canvas(modifier = Modifier.size(tamano * 0.84f)) {
             val u = 1.dp.toPx()
             drawCircle(VerdeOscuro, radius = size.minDimension / 2 - 4 * u)
             rotate(if (enVistaPrevia) 0f else giro) {
@@ -495,7 +528,7 @@ private fun CashiConLentes() {
                 )
             }
         }
-        ImagenCashi(RecursoCashi.COOL, contentDescription = null, modifier = Modifier.size(170.dp))
+        ImagenCashi(pose, contentDescription = null, modifier = Modifier.size(tamano * 0.68f))
         val alfa = if (enVistaPrevia) 1f else brillo
         listOf(
             Triple(Alignment.TopStart, 20.dp, 0f),
@@ -544,12 +577,17 @@ internal fun textoFortaleza(fortaleza: Fortaleza, moneda: String): String = when
     TipoFortaleza.RETOS -> pluralStringResource(R.plurals.resumen_fortaleza_retos, fortaleza.cantidad, fortaleza.cantidad)
     TipoFortaleza.DEUDAS -> pluralStringResource(R.plurals.resumen_fortaleza_deudas, fortaleza.cantidad, fortaleza.cantidad)
     TipoFortaleza.MEJOR_MES -> stringResource(R.string.resumen_fortaleza_mejor_mes, fortaleza.mes?.let { Formato.nombreMes(it).lowercase() }.orEmpty())
+    TipoFortaleza.NOCTAMBULO -> stringResource(R.string.resumen_fortaleza_noctambulo)
+    TipoFortaleza.PAGOS_FIJOS -> pluralStringResource(R.plurals.resumen_fortaleza_pagos_fijos, fortaleza.cantidad, fortaleza.cantidad)
+    TipoFortaleza.TASA_AHORRO -> stringResource(R.string.resumen_fortaleza_tasa, fortaleza.cantidad)
 }
 
 internal fun Personalidad.nombre(): Int = when (this) {
     Personalidad.CAZADOR_DE_METAS -> R.string.resumen_personalidad_cazador
     Personalidad.AHORRADOR_CONSTANTE -> R.string.resumen_personalidad_ahorrador
+    Personalidad.PLANIFICADOR -> R.string.resumen_personalidad_planificador
     Personalidad.REY_DEL_QR -> R.string.resumen_personalidad_qr
+    Personalidad.NOCTAMBULO -> R.string.resumen_personalidad_noctambulo
     Personalidad.ANTOJADIZO -> R.string.resumen_personalidad_antojadizo
     Personalidad.PRINCIPIANTE_VALIENTE -> R.string.resumen_personalidad_principiante
 }
@@ -557,35 +595,71 @@ internal fun Personalidad.nombre(): Int = when (this) {
 private fun Personalidad.descripcion(): Int = when (this) {
     Personalidad.CAZADOR_DE_METAS -> R.string.resumen_personalidad_cazador_texto
     Personalidad.AHORRADOR_CONSTANTE -> R.string.resumen_personalidad_ahorrador_texto
+    Personalidad.PLANIFICADOR -> R.string.resumen_personalidad_planificador_texto
     Personalidad.REY_DEL_QR -> R.string.resumen_personalidad_qr_texto
+    Personalidad.NOCTAMBULO -> R.string.resumen_personalidad_noctambulo_texto
     Personalidad.ANTOJADIZO -> R.string.resumen_personalidad_antojadizo_texto
     Personalidad.PRINCIPIANTE_VALIENTE -> R.string.resumen_personalidad_principiante_texto
 }
 
 // ================================================================== Vistas previas
 
-@Preview(name = "6 · Tu camino de metas", widthDp = 390, heightDp = 844)
+@Preview(name = "9 · Tu camino de metas", widthDp = 390, heightDp = 844)
 @Composable
 private fun MetasPreview() = CashinTheme {
-    MarcoHistoria(Historia.METAS, 2026, 9, 5, { 0.4f }, onCerrar = {}) { HistoriaMetasDelAnio(resumenDeEjemplo.metas!!, "BOB", it) }
+    MarcoHistoria(Historia.METAS, 2026, 14, 8, { 0.4f }, onCerrar = {}) { HistoriaMetasDelAnio(resumenDeEjemplo.metas!!, "BOB", it) }
 }
 
-@Preview(name = "6 · Camino sin meta lograda", widthDp = 390, heightDp = 844)
+@Preview(name = "9 · Tu camino de metas · 360×740", widthDp = 360, heightDp = 740)
+@Composable
+private fun MetasChicaPreview() = CashinTheme {
+    MarcoHistoria(Historia.METAS, 2026, 14, 8, { 0.4f }, onCerrar = {}) { HistoriaMetasDelAnio(resumenDeEjemplo.metas!!, "BOB", it) }
+}
+
+@Preview(name = "9 · Camino sin meta lograda", widthDp = 390, heightDp = 844)
 @Composable
 private fun MetasSinLogroPreview() = CashinTheme {
-    MarcoHistoria(Historia.METAS, 2026, 9, 5, { 0.4f }, onCerrar = {}) {
+    MarcoHistoria(Historia.METAS, 2026, 14, 8, { 0.4f }, onCerrar = {}) {
         HistoriaMetasDelAnio(resumenDeEjemplo.metas!!.copy(metaLograda = null, metasLogradas = 0), "BOB", it)
     }
 }
 
-@Preview(name = "7 · Desafíos y deudas", widthDp = 390, heightDp = 844)
+@Preview(name = "9 · Camino sin meta lograda · 360×740", widthDp = 360, heightDp = 740)
 @Composable
-private fun LogrosPreview() = CashinTheme {
-    MarcoHistoria(Historia.LOGROS, 2026, 9, 6, { 0.4f }, onCerrar = {}) { HistoriaLogrosDelAnio(resumenDeEjemplo.logros!!, 2026, it) }
+private fun MetasSinLogroChicaPreview() = CashinTheme {
+    MarcoHistoria(Historia.METAS, 2026, 14, 8, { 0.4f }, onCerrar = {}) {
+        HistoriaMetasDelAnio(resumenDeEjemplo.metas!!.copy(metaLograda = null, metasLogradas = 0), "BOB", it)
+    }
 }
 
-@Preview(name = "8 · Tu personalidad financiera", widthDp = 390, heightDp = 844)
+@Preview(name = "10 · Desafíos y deudas", widthDp = 390, heightDp = 844)
+@Composable
+private fun LogrosPreview() = CashinTheme {
+    MarcoHistoria(Historia.LOGROS, 2026, 14, 9, { 0.4f }, onCerrar = {}) { HistoriaLogrosDelAnio(resumenDeEjemplo.logros!!, 2026, it) }
+}
+
+@Preview(name = "10 · Desafíos y deudas · 360×740", widthDp = 360, heightDp = 740)
+@Composable
+private fun LogrosChicaPreview() = CashinTheme {
+    MarcoHistoria(Historia.LOGROS, 2026, 14, 9, { 0.4f }, onCerrar = {}) { HistoriaLogrosDelAnio(resumenDeEjemplo.logros!!, 2026, it) }
+}
+
+@Preview(name = "13 · Tu personalidad financiera", widthDp = 390, heightDp = 844)
 @Composable
 private fun PersonalidadPreview() = CashinTheme {
-    MarcoHistoria(Historia.PERSONALIDAD, 2026, 9, 7, { 0.4f }, onCerrar = {}) { HistoriaPersonalidad(resumenDeEjemplo, it) }
+    MarcoHistoria(Historia.PERSONALIDAD, 2026, 14, 12, { 0.4f }, onCerrar = {}) { HistoriaPersonalidad(resumenDeEjemplo, it) }
+}
+
+@Preview(name = "13 · El Planificador · 360×740", widthDp = 360, heightDp = 740)
+@Composable
+private fun PersonalidadChicaPreview() = CashinTheme {
+    val planificador = resumenDeEjemplo.copy(
+        personalidad = Personalidad.PLANIFICADOR,
+        fortalezas = listOf(
+            Fortaleza(TipoFortaleza.PAGOS_FIJOS, cantidad = 4),
+            Fortaleza(TipoFortaleza.TASA_AHORRO, cantidad = 18),
+            Fortaleza(TipoFortaleza.RACHA, cantidad = 12),
+        ),
+    )
+    MarcoHistoria(Historia.PERSONALIDAD, 2026, 14, 12, { 0.4f }, onCerrar = {}) { HistoriaPersonalidad(planificador, it) }
 }

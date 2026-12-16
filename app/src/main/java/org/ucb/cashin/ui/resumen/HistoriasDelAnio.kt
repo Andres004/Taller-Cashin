@@ -85,7 +85,8 @@ private val MARGEN = 24.dp
 // ================================================================== 1. Intro
 
 @Composable
-internal fun HistoriaIntro(resumen: ResumenAnual, relleno: PaddingValues, onEmpezar: () -> Unit) {
+internal fun HistoriaIntro(resumen: ResumenAnual, relleno: PaddingValues, onEmpezar: () -> Unit, primeraVez: Boolean = false) {
+    val chica = esPantallaChica()
     Box(modifier = Modifier.fillMaxSize()) {
         CirculosDecorativos(VerdeClaro)
         ConfetiSuave()
@@ -98,7 +99,12 @@ internal fun HistoriaIntro(resumen: ResumenAnual, relleno: PaddingValues, onEmpe
         ) {
             Spacer(Modifier.weight(0.6f))
             Aparece(0) {
-                ImagenCashi(RecursoCashi.BIENVENIDA, contentDescription = null, modifier = Modifier.size(220.dp))
+                // La primera vez que se abre en el año, la bienvenida grande; después, la de siempre.
+                ImagenCashi(
+                    if (primeraVez) RecursoCashi.PANTALLA_BIENVENIDA else RecursoCashi.BIENVENIDA,
+                    contentDescription = null,
+                    modifier = Modifier.size(if (chica) 176.dp else 220.dp),
+                )
             }
             Aparece(1) {
                 Text(
@@ -113,7 +119,7 @@ internal fun HistoriaIntro(resumen: ResumenAnual, relleno: PaddingValues, onEmpe
             Aparece(2) {
                 Text(
                     text = stringResource(R.string.resumen_intro_titulo, resumen.anio),
-                    style = estiloGigante(44.sp),
+                    style = estiloGigante(if (chica) 38.sp else 44.sp),
                     color = Blanco,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 6.dp),
@@ -125,11 +131,30 @@ internal fun HistoriaIntro(resumen: ResumenAnual, relleno: PaddingValues, onEmpe
                     style = MaterialTheme.typography.bodyLarge,
                     color = Blanco.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 14.dp),
+                    modifier = Modifier.padding(top = if (chica) 10.dp else 14.dp),
                 )
             }
+            resumen.unidoEl?.let { fecha ->
+                Aparece(4) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Blanco.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, NaranjaClaro.copy(alpha = 0.6f)),
+                        modifier = Modifier.padding(top = 12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.resumen_intro_unido, Formato.fechaEnFrase(fecha), fecha.year),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = NaranjaClaro,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.weight(1f))
-            Aparece(4) {
+            Aparece(5) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BotonHistoria(
                         texto = stringResource(R.string.resumen_empezar),
@@ -410,7 +435,16 @@ private fun textoRangoRacha(racha: HistoriaRacha): String =
 // ================================================================== 4. ¿Dónde se fue tu plata?
 
 @Composable
-internal fun HistoriaCategoriasDelAnio(datos: HistoriaCategorias, moneda: String, relleno: PaddingValues) {
+internal fun HistoriaCategoriasDelAnio(
+    datos: HistoriaCategorias,
+    moneda: String,
+    relleno: PaddingValues,
+    posesPrevias: Set<RecursoCashi> = emptySet(),
+) {
+    val chica = esPantallaChica()
+    // Cashi según lo que más gastó; el de la tarjeta de abajo nunca repite al de arriba ni al de la historia anterior.
+    val pose = primeraPoseDistinta(listOf(datos.top.grupo.poseCashi(), RecursoCashi.FELIZ), posesPrevias)
+    val poseTotal = primeraPoseDistinta(listOf(RecursoCashi.PENSANDO, RecursoCashi.FELIZ, RecursoCashi.XP), posesPrevias + pose)
     val porcentaje = rememberConteo(datos.top.porcentaje)
     val crecer = rememberAvanceEntrada(retardoMs = 650, duracionMs = 900)
     Column(
@@ -440,7 +474,7 @@ internal fun HistoriaCategoriasDelAnio(datos: HistoriaCategorias, moneda: String
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(stringResource(R.string.resumen_porcentaje, porcentaje), style = estiloGigante(52.sp), color = NaranjaClaro)
+                        Text(stringResource(R.string.resumen_porcentaje, porcentaje), style = estiloGigante(if (chica) 44.sp else 52.sp), color = NaranjaClaro)
                         Text(
                             text = Formato.montoRedondo(datos.top.monto, moneda),
                             style = MaterialTheme.typography.titleMedium,
@@ -448,13 +482,13 @@ internal fun HistoriaCategoriasDelAnio(datos: HistoriaCategorias, moneda: String
                             color = Blanco,
                         )
                     }
-                    ImagenCashi(RecursoCashi.FELIZ, contentDescription = null, modifier = Modifier.size(112.dp))
+                    ImagenCashi(pose, contentDescription = null, modifier = Modifier.size(if (chica) 96.dp else 112.dp))
                 }
             }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(if (chica) 12.dp else 18.dp))
         val filas = datos.siguientes + listOfNotNull(datos.otras)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (chica) 8.dp else 12.dp)) {
             filas.forEachIndexed { i, categoria ->
                 Aparece(2 + i) {
                     FilaCategoria(categoria, datos.top.monto, crecer, moneda)
@@ -465,7 +499,7 @@ internal fun HistoriaCategoriasDelAnio(datos: HistoriaCategorias, moneda: String
         Aparece(3 + filas.size) {
             TarjetaRelieve(fondo = NaranjaClaro, relieve = BordeCampo, relleno = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ImagenCashi(RecursoCashi.PENSANDO, contentDescription = null, modifier = Modifier.size(64.dp))
+                    ImagenCashi(poseTotal, contentDescription = null, modifier = Modifier.size(if (chica) 56.dp else 64.dp))
                     Column(modifier = Modifier.padding(start = 10.dp)) {
                         Text(
                             text = stringResource(R.string.resumen_total_gastado, Formato.montoRedondo(datos.total, moneda)),
@@ -767,31 +801,49 @@ internal fun HistoriaMuyPoco(resumen: ResumenAnual, relleno: PaddingValues, onCe
 @Preview(name = "1 · Intro", widthDp = 390, heightDp = 844)
 @Composable
 private fun IntroPreview() = CashinTheme {
-    MarcoHistoria(Historia.INTRO, resumenDeEjemplo.anio, 9, 0, { 0.4f }, onCerrar = {}) { HistoriaIntro(resumenDeEjemplo, it, onEmpezar = {}) }
+    MarcoHistoria(Historia.INTRO, resumenDeEjemplo.anio, 14, 0, { 0.4f }, onCerrar = {}) { HistoriaIntro(resumenDeEjemplo, it, onEmpezar = {}) }
+}
+
+@Preview(name = "1 · Intro · primera vez · 360×740", widthDp = 360, heightDp = 740)
+@Composable
+private fun IntroChicaPreview() = CashinTheme {
+    MarcoHistoria(Historia.INTRO, resumenDeEjemplo.anio, 14, 0, { 0.4f }, onCerrar = {}) {
+        HistoriaIntro(resumenDeEjemplo, it, onEmpezar = {}, primeraVez = true)
+    }
 }
 
 @Preview(name = "2 · Tus anotaciones", widthDp = 390, heightDp = 844)
 @Composable
 private fun AnotacionesPreview() = CashinTheme {
-    MarcoHistoria(Historia.ANOTACIONES, 2026, 9, 1, { 0.4f }, onCerrar = {}) { HistoriaAnotacionesDelAnio(resumenDeEjemplo.anotaciones!!, it) }
+    MarcoHistoria(Historia.ANOTACIONES, 2026, 14, 1, { 0.4f }, onCerrar = {}) { HistoriaAnotacionesDelAnio(resumenDeEjemplo.anotaciones!!, it) }
 }
 
-@Preview(name = "3 · Tu mejor racha", widthDp = 390, heightDp = 844)
+@Preview(name = "4 · Tu mejor racha", widthDp = 390, heightDp = 844)
 @Composable
 private fun RachaPreview() = CashinTheme {
-    MarcoHistoria(Historia.RACHA, 2026, 9, 2, { 0.4f }, onCerrar = {}) { HistoriaRachaDelAnio(resumenDeEjemplo.racha!!, 2026, it) }
+    MarcoHistoria(Historia.RACHA, 2026, 14, 3, { 0.4f }, onCerrar = {}) { HistoriaRachaDelAnio(resumenDeEjemplo.racha!!, 2026, it) }
 }
 
-@Preview(name = "4 · ¿Dónde se fue tu plata?", widthDp = 390, heightDp = 844)
+@Preview(name = "5 · ¿Dónde se fue tu plata?", widthDp = 390, heightDp = 844)
 @Composable
 private fun CategoriasPreview() = CashinTheme {
-    MarcoHistoria(Historia.CATEGORIAS, 2026, 9, 3, { 0.4f }, onCerrar = {}) { HistoriaCategoriasDelAnio(resumenDeEjemplo.categorias!!, "BOB", it) }
+    MarcoHistoria(Historia.CATEGORIAS, 2026, 14, 4, { 0.4f }, onCerrar = {}) { HistoriaCategoriasDelAnio(resumenDeEjemplo.categorias!!, "BOB", it) }
 }
 
-@Preview(name = "5 · Tus meses", widthDp = 390, heightDp = 844)
+@Preview(name = "5 · ¿Dónde se fue tu plata? · 360×740", widthDp = 360, heightDp = 740)
+@Composable
+private fun CategoriasChicaPreview() = CashinTheme {
+    MarcoHistoria(Historia.CATEGORIAS, 2026, 14, 4, { 0.4f }, onCerrar = {}) {
+        // Salud: el Cashi de arriba piensa, así que el de abajo cambia de pose.
+        val salud = resumenDeEjemplo.categorias!!.let { it.copy(top = it.top.copy(nombre = "Salud", icono = "health", grupo = GrupoCategoria.SALUD)) }
+        HistoriaCategoriasDelAnio(salud, "BOB", it, posesPrevias = setOf(RecursoCashi.RACHA))
+    }
+}
+
+@Preview(name = "7 · Tus meses", widthDp = 390, heightDp = 844)
 @Composable
 private fun MesesPreview() = CashinTheme {
-    MarcoHistoria(Historia.MESES, 2026, 9, 4, { 0.4f }, onCerrar = {}) { HistoriaMesesDelAnio(resumenDeEjemplo.meses!!, "BOB", it) }
+    MarcoHistoria(Historia.MESES, 2026, 14, 6, { 0.4f }, onCerrar = {}) { HistoriaMesesDelAnio(resumenDeEjemplo.meses!!, "BOB", it) }
 }
 
 @Preview(name = "Muy poco", widthDp = 390, heightDp = 844)
