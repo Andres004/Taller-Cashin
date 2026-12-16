@@ -4,9 +4,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -17,11 +19,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import org.ucb.cashin.ui.theme.CashinTheme
 import org.ucb.cashin.ui.theme.Espacio
+import org.ucb.cashin.ui.theme.Verde
+import org.ucb.cashin.ui.theme.VerdeClaro
 import org.ucb.cashin.util.Formato
 
 /**
@@ -29,6 +37,8 @@ import org.ucb.cashin.util.Formato
  * Pensado para el registro rápido (HU-06).
  * Solo acepta dígitos y un separador decimal (coma o punto) con hasta 2 decimales.
  * El ViewModel convierte el texto con `Formato.parsearMonto(texto)`.
+ * Con [resalte] > 0 (de 0 a 1) el borde y el fondo se tiñen de verde, por ejemplo al llenarlo por voz;
+ * [insignia] se dibuja a la derecha de la etiqueta ("por voz").
  */
 @Composable
 fun CashinCampoMonto(
@@ -40,23 +50,35 @@ fun CashinCampoMonto(
     error: String? = null,
     colorMonto: Color = MaterialTheme.colorScheme.onBackground,
     habilitado: Boolean = true,
+    resalte: Float = 0f,
+    grosorBordeError: Dp = 1.5.dp,
+    insignia: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (etiqueta != null) {
-            Text(
-                text = etiqueta,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onBackground,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(start = 12.dp, bottom = 6.dp),
-            )
+            ) {
+                Text(
+                    text = etiqueta,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                if (insignia != null) {
+                    Spacer(Modifier.width(Espacio.s))
+                    insignia()
+                }
+            }
         }
 
+        val fondo = MaterialTheme.colorScheme.surfaceVariant
         Surface(
             shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = lerp(fondo, VerdeClaro.copy(alpha = 0.3f).compositeOver(fondo), resalte),
             border = BorderStroke(
-                width = if (error != null) 1.5.dp else 1.dp,
-                color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                width = if (error != null) grosorBordeError else lerp(1.dp, 2.dp, resalte),
+                color = if (error != null) MaterialTheme.colorScheme.error else lerp(MaterialTheme.colorScheme.outline, Verde, resalte),
             ),
             modifier = Modifier
                 .fillMaxWidth()

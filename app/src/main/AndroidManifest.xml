@@ -5,6 +5,25 @@
     <!-- Recordatorio diario (Sprint 5): mostrar el aviso y volver a programarlo al reiniciar. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Anotar por voz: el micrófono solo se usa mientras está abierta la hoja "Te escucho…". -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- El micrófono es opcional: sin él se sigue anotando a mano. -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!--
+        Android 11+: sin estas consultas el sistema "esconde" el reconocedor de voz y
+        SpeechRecognizer.isRecognitionAvailable() devuelve false (pasa en Samsung reales).
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
 
     <application
         android:name=".CashinApp"

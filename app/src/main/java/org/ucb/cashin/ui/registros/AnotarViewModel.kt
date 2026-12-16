@@ -15,6 +15,8 @@ import org.ucb.cashin.data.PerfilRepository
 import org.ucb.cashin.data.RegistroRepository
 import org.ucb.cashin.di.fabricaDe
 import org.ucb.cashin.notificaciones.RecordatorioLocal
+import org.ucb.cashin.prediccion.ResultadoVoz
+import org.ucb.cashin.prediccion.interpretarVoz
 import org.ucb.cashin.model.Categoria
 import org.ucb.cashin.model.ErrorApp
 import org.ucb.cashin.model.MedioPago
@@ -52,7 +54,56 @@ data class AnotarUiState(
     val eliminado: Boolean = false,
     /** Lo ganado con una anotación nueva; null al corregir una que ya existía. */
     val recompensa: RecompensaAnotar? = null,
+    /** Lo último que se dictó por voz; null si no se usó la voz. */
+    val voz: VozAnotar? = null,
 )
+
+/**
+ * Lo que la voz llenó en el formulario. Cada bandera "porVoz" se apaga cuando el usuario
+ * cambia ese campo a mano (y con ella la insignia "por voz").
+ */
+data class VozAnotar(
+    val resultado: ResultadoVoz,
+    val montoPorVoz: Boolean,
+    val categoriaPorVoz: Boolean,
+    val medioPorVoz: Boolean,
+    /** Sube en cada dictado, para volver a resaltar los campos. */
+    val vez: Int,
+)
+
+/**
+ * Llena el formulario con lo que se entendió de la voz. Solo llena: no guarda nada
+ * (para eso el usuario revisa y toca Guardar). Si cambia el tipo, se parte de un formulario vacío,
+ * igual que al tocar Gasto | Ingreso a mano. Lo que no se escuchó queda como estaba.
+ */
+internal fun AnotarUiState.conVoz(resultado: ResultadoVoz): AnotarUiState {
+    val base = if (resultado.tipo != tipo) {
+        copy(tipo = resultado.tipo, monto = "", categorias = emptyList(), categoriaId = null, medioPago = null, nota = "")
+    } else {
+        this
+    }
+    return base.copy(
+        monto = resultado.monto?.let(::montoComoTexto) ?: base.monto,
+        categoriaId = resultado.categoriaId ?: base.categoriaId,
+        medioPago = resultado.medioPago ?: base.medioPago,
+        nota = resultado.nota.ifBlank { base.nota }.take(AnotarViewModel.MAX_NOTA),
+        errorMonto = if (resultado.monto != null) null else base.errorMonto,
+        errorCategoria = if (resultado.categoriaId != null) null else base.errorCategoria,
+        errorMedioPago = if (resultado.medioPago != null) null else base.errorMedioPago,
+        error = null,
+        voz = VozAnotar(
+            resultado = resultado,
+            montoPorVoz = resultado.monto != null,
+            categoriaPorVoz = resultado.categoriaId != null,
+            medioPorVoz = resultado.medioPago != null,
+            vez = (voz?.vez ?: 0) + 1,
+        ),
+    )
+}
+
+/** 20.50 → "20,5": el monto como se escribe en el campo, con coma como en el resto de la app. */
+internal fun montoComoTexto(monto: BigDecimal): String =
+    monto.stripTrailingZeros().toPlainString().replace('.', ',')
 
 /**
  * HU-06 / HU-07: anotar un gasto o un ingreso en pocos segundos.
@@ -135,19 +186,53 @@ class AnotarViewModel(
                 errorCategoria = null,
                 errorMedioPago = null,
                 error = null,
+                voz = null,
             )
         }
         cargarCategorias()
     }
 
     fun onMontoCambio(valor: String) =
-        _uiState.update { it.copy(monto = valor, errorMonto = null, error = null) }
+        _uiState.update {
+            it.copy(
+                monto = valor, errorMonto = null, error = null,
+                voz = it.voz?.copy(montoPorVoz = it.voz.montoPorVoz && valor == it.monto),
+            )
+        }
 
     fun onCategoriaElegida(categoria: Categoria) =
-        _uiState.update { it.copy(categoriaId = categoria.id, errorCategoria = null, error = null) }
+        _uiState.update {
+            it.copy(
+                categoriaId = categoria.id, errorCategoria = null, error = null,
+                voz = it.voz?.copy(categoriaPorVoz = it.voz.categoriaPorVoz && categoria.id == it.categoriaId),
+            )
+        }
 
     fun onMedioPagoCambio(medioPago: MedioPago) =
-        _uiState.update { it.copy(medioPago = medioPago, errorMedioPago = null, error = null) }
+        _uiState.update {
+            it.copy(
+                medioPago = medioPago, errorMedioPago = null, error = null,
+                voz = it.voz?.copy(medioPorVoz = it.voz.medioPorVoz && medioPago == it.medioPago),
+            )
+        }
+
+    /**
+     * "Dictar con voz": interpreta la frase con las categorías del usuario (de los dos tipos,
+     * para poder deducir si es gasto o ingreso) y solo LLENA el formulario. Nunca guarda.
+     */
+    fun aplicarVoz(frase: String) {
+        val inicial = _uiState.value
+        if (inicial.esEdicion || inicial.cargando || frase.isBlank()) return
+        viewModelScope.launch {
+            // Si no se pueden traer todas, se usan las del tipo que ya está en pantalla.
+            val todas = categoriaRepository.listarTodas().getOrNull()
+            val actual = _uiState.value
+            val resultado = interpretarVoz(frase, actual.tipo, todas ?: actual.categorias)
+            val cambiaTipo = resultado.tipo != actual.tipo
+            _uiState.update { it.conVoz(resultado) }
+            if (cambiaTipo) cargarCategorias()
+        }
+    }
 
     /** La nota no puede pasar de 200 caracteres, igual que en la base de datos. */
     fun onNotaCambio(valor: String) =
