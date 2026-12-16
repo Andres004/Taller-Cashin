@@ -896,4 +896,52 @@
         <item quantity="one">%d mes</item>
         <item quantity="other">%d meses</item>
     </plurals>
+
+    <!-- Anotar por voz: la voz solo LLENA el formulario; se guarda únicamente al tocar Guardar. -->
+    <string name="voz_boton_titulo">Dictar con voz</string>
+    <string name="voz_boton_ejemplo">«Gasté 25 Bs en almuerzo con QR»</string>
+    <string name="voz_cashi_saludo">¿Cuánto fue? Escríbelo o dímelo con el micrófono.</string>
+    <string name="voz_escuchando_titulo">Te escucho…</string>
+    <string name="voz_idioma_bolivia">Español (Bolivia)</string>
+    <string name="voz_idioma_latam">Español (Latinoamérica)</string>
+    <string name="voz_idioma_espana">Español (España)</string>
+    <string name="voz_frase">«%1$s»</string>
+    <string name="voz_ayuda">Di el monto, en qué fue y cómo pagaste.</string>
+    <string name="voz_cancelar">Cancelar</string>
+    <string name="voz_listo">Listo</string>
+    <string name="voz_microfono_descripcion">Micrófono abierto</string>
+    <string name="voz_prompt_sistema">Dime tu gasto o ingreso</string>
+    <string name="voz_permiso_mensaje">Para anotar con tu voz necesito el micrófono. Solo escucho mientras está abierta esta hoja.</string>
+    <string name="voz_permiso_permitir">Permitir micrófono</string>
+    <string name="voz_permiso_ahora_no">Ahora no</string>
+    <string name="voz_sin_reconocedor">Este teléfono no tiene reconocimiento de voz. No pasa nada: puedes anotar escribiendo.</string>
+    <string name="voz_entendido">Entendido</string>
+    <string name="voz_intentar_de_nuevo">Intentar de nuevo</string>
+    <string name="voz_error_no_entendi">No entendí lo que dijiste. Habla un poco más cerca del micrófono.</string>
+    <string name="voz_error_silencio">No escuché nada. Cuando estés listo, di algo como «Gasté 25 Bs en almuerzo».</string>
+    <string name="voz_error_sin_internet">Necesito internet para entenderte. Revisa tu conexión o anota escribiendo.</string>
+    <string name="voz_error_microfono_ocupado">El micrófono está ocupado por otra app. Ciérrala e inténtalo de nuevo.</string>
+    <string name="voz_error_sin_permiso">No tengo permiso para usar el micrófono. Actívalo en Ajustes &gt; Apps &gt; Cashin &gt; Permisos.</string>
+    <string name="voz_error_otro">Algo falló al escucharte. Inténtalo de nuevo o anota escribiendo.</string>
+    <string name="voz_repetir">Repetir</string>
+    <string name="voz_por_voz">por voz</string>
+    <string name="voz_falta_monto">Falta el monto</string>
+    <string name="voz_falta_categoria">Falta la categoría</string>
+    <string name="voz_falta_medio">Falta el medio de pago</string>
+    <string name="voz_monto">%1$s Bs</string>
+    <string name="voz_en_categoria">en %1$s</string>
+    <string name="voz_medio_efectivo">en efectivo</string>
+    <string name="voz_medio_qr">con QR</string>
+    <string name="voz_medio_tarjeta">con tarjeta</string>
+    <string name="voz_medio_transferencia">por transferencia</string>
+    <string name="voz_medio_otro">con otro medio</string>
+    <string name="voz_un_gasto">que es un gasto</string>
+    <string name="voz_un_ingreso">que es un ingreso</string>
+    <!-- %1$s = Gasto/Ingreso, %2$s = "25 Bs", %3$s = categoría, %4$s = "con QR" -->
+    <string name="voz_cashi_listo">¡Listo! %1$s de %2$s en %3$s %4$s. Revisa y guarda.</string>
+    <!-- %1$s = lo que sí se entendió, por ejemplo "Transporte en efectivo" -->
+    <string name="voz_cashi_falta_monto">Entendí %1$s, pero no escuché el monto. Escríbelo o repítelo.</string>
+    <string name="voz_cashi_falta_categoria">Entendí %1$s, pero no reconocí la categoría. Elígela o repítelo.</string>
+    <string name="voz_cashi_falta_medio">Entendí %1$s, pero no escuché cómo pagaste. Elígelo o repítelo.</string>
+    <string name="voz_cashi_no_entendi">No saqué ningún dato de esa frase. Prueba con algo como «Gasté 25 Bs en almuerzo con QR».</string>
 </resources>

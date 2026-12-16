@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +49,8 @@ import org.ucb.cashin.model.Categoria
 import org.ucb.cashin.model.TipoRegistro
 import org.ucb.cashin.ui.theme.CashinTheme
 import org.ucb.cashin.ui.theme.Espacio
+import org.ucb.cashin.ui.theme.Verde
+import org.ucb.cashin.ui.theme.VerdeClaro
 
 /**
  * Ícono para el texto guardado en `categoria.icono`. Para agregar íconos nuevos
@@ -87,6 +90,7 @@ private const val CATEGORIAS_POR_FILA = 4
  * Grilla de categorías para elegir una con un toque (HU-06/HU-07): 4 por fila, todas del mismo ancho.
  * Recibe la lista ya filtrada por tipo y sin archivadas.
  * Con [conError] = true los bordes se pintan de rojo para marcar que falta elegir una.
+ * Con [resalte] > 0 (de 0 a 1) la elegida se tiñe de verde, por ejemplo al elegirla por voz.
  */
 @Composable
 fun SelectorCategoria(
@@ -96,6 +100,7 @@ fun SelectorCategoria(
     modifier: Modifier = Modifier,
     conError: Boolean = false,
     habilitado: Boolean = true,
+    resalte: Float = 0f,
 ) {
     // Column + Row (y no una LazyGrid) porque la pantalla Anotar ya se desplaza entera.
     Column(
@@ -110,6 +115,7 @@ fun SelectorCategoria(
                         seleccionada = categoria.id == seleccionadaId,
                         conError = conError,
                         habilitado = habilitado,
+                        resalte = resalte,
                         onClick = { onSeleccionar(categoria) },
                         modifier = Modifier.weight(1f),
                     )
@@ -129,10 +135,11 @@ private fun BotonCategoria(
     habilitado: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    resalte: Float = 0f,
 ) {
     val color = colorCategoria(categoria.color, MaterialTheme.colorScheme.primary)
     val borde = when {
-        seleccionada -> BorderStroke(2.dp, color)
+        seleccionada -> BorderStroke(2.dp, lerp(color, Verde, resalte))
         conError -> BorderStroke(1.dp, MaterialTheme.colorScheme.error)
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     }
@@ -140,7 +147,7 @@ private fun BotonCategoria(
 
     Surface(
         shape = forma,
-        color = if (seleccionada) color.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainer,
+        color = if (seleccionada) lerp(color.copy(alpha = 0.18f), VerdeClaro, resalte) else MaterialTheme.colorScheme.surfaceContainer,
         border = borde,
         modifier = modifier
             .height(76.dp)
