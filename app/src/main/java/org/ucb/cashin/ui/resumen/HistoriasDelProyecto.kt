@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +59,7 @@ import org.ucb.cashin.prediccion.HistoriaUso
 import org.ucb.cashin.prediccion.PagosFijos
 import org.ucb.cashin.prediccion.Seccion
 import org.ucb.cashin.prediccion.UsoSeccion
+import org.ucb.cashin.ui.components.BarraProgreso
 import org.ucb.cashin.ui.components.ImagenCashi
 import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.components.colorCategoria
@@ -222,42 +225,37 @@ internal fun HistoriaUsoDelAnio(datos: HistoriaUso, anio: Int, relleno: PaddingV
         FondoVivo(
             acento = VerdeClaro,
             colorMarca = Blanco,
-            marca = "${datos.usadas}/${datos.secciones.size}",
-            alturaMarca = 0.95f,
             destellos = NaranjaClaro,
         )
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Aparece(0) { Text(stringResource(R.string.resumen_uso_titulo), style = EstiloEtiqueta, color = NaranjaClaro) }
-                    Aparece(1) {
-                        Text(
-                            text = stringResource(R.string.resumen_uso_exploraste, usadas, datos.secciones.size),
-                            style = estiloGigante(e.sp(32f)),
-                            color = Blanco,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
+            Column {
+                Aparece(0) { Text(stringResource(R.string.resumen_uso_titulo), style = EstiloEtiqueta, color = NaranjaClaro) }
                 Aparece(1) {
-                    CashiConHalo(
-                        RecursoCashi.INICIO_SESION,
-                        colorHalo = VerdeClaro,
-                        modifier = Modifier.size(minOf(e.dp(150f), e.ancho * 0.4f)),
+                    Text(
+                        text = stringResource(R.string.resumen_uso_exploraste, usadas, datos.secciones.size),
+                        style = estiloTitulo(e),
+                        color = Blanco,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
-            // Las 7 casillas en 2 columnas llenan el centro: la primera (anotar, la de siempre) ocupa las dos.
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+            // Centro: Cashi con su medalla se queda con el alto que sobra (las casillas no se estiran).
+            Aparece(1, modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CashiConHalo(RecursoCashi.INICIO_SESION, colorHalo = VerdeClaro, maximo = e.cashi(0.4f), modifier = Modifier.fillMaxSize())
+            }
+            // Las 7 casillas en 2 columnas, cada fila del alto de su contenido: la primera (anotar) ocupa las dos.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 datos.secciones.firstOrNull()?.let { primera ->
-                    Aparece(2, modifier = Modifier.weight(0.8f)) {
-                        CasillaSeccion(primera, anio, e, ancha = true, modifier = Modifier.fillMaxSize())
+                    Aparece(2) {
+                        CasillaSeccion(primera, anio, e, ancha = true, modifier = Modifier.fillMaxWidth().heightIn(min = e.dp(58f)))
                     }
                 }
                 datos.secciones.drop(1).chunked(2).forEachIndexed { fila, par ->
-                    Aparece(3 + fila, modifier = Modifier.weight(1f)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
-                            par.forEach { CasillaSeccion(it, anio, e, ancha = false, modifier = Modifier.weight(1f).fillMaxHeight()) }
+                    Aparece(3 + fila) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                            par.forEach {
+                                CasillaSeccion(it, anio, e, ancha = false, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = e.dp(84f)))
+                            }
                             if (par.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
@@ -297,12 +295,12 @@ private fun CasillaSeccion(
     ) {
         Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             if (ancha) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     IconoSeccion(uso, e)
                     Column(modifier = Modifier.padding(start = 12.dp, end = 26.dp)) { TextosSeccion(uso, anio) }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
+                Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxHeight()) {
                     IconoSeccion(uso, e)
                     Column(modifier = Modifier.padding(top = 6.dp)) { TextosSeccion(uso, anio) }
                 }
@@ -415,6 +413,7 @@ private fun detalleSeccion(uso: UsoSeccion): String {
 @Composable
 internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: Int, relleno: PaddingValues) {
     val esperado = rememberMontoConteo(datos.pronostico.esperado)
+    val avanceMeta = rememberAvanceEntrada(retardoMs = 800, duracionMs = 900)
     HistoriaConEspacio(relleno) { e ->
         // El horizonte queda a los pies de Cashi: se mide dónde terminó su zona.
         var raiz by remember { mutableFloatStateOf(0f) }
@@ -494,6 +493,24 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
                             style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(18f)),
                             fontWeight = FontWeight.Bold,
                             color = Blanco,
+                        )
+                        // Cuánto lleva y cuánto le falta, como en el camino de metas.
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                            BarraProgreso(progreso = meta.porcentaje / 100f * avanceMeta, color = Naranja, modifier = Modifier.weight(1f))
+                            Text(
+                                text = stringResource(R.string.resumen_porcentaje, meta.porcentaje),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = NaranjaClaro,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.resumen_futuro_meta_faltan, Formato.montoRedondo(meta.faltante, moneda)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Blanco,
+                            modifier = Modifier.padding(top = 4.dp),
                         )
                         val extra = meta.ahorroExtra
                         val semanas = meta.semanasAntes

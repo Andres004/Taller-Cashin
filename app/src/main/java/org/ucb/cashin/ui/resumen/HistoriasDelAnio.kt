@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.ucb.cashin.R
 import org.ucb.cashin.prediccion.CategoriaDelAnio
+import org.ucb.cashin.prediccion.FormaPromedio
 import org.ucb.cashin.prediccion.GrupoCategoria
 import org.ucb.cashin.prediccion.Historia
 import org.ucb.cashin.prediccion.HistoriaAnotaciones
@@ -57,6 +59,7 @@ import org.ucb.cashin.prediccion.HistoriaCategorias
 import org.ucb.cashin.prediccion.HistoriaMeses
 import org.ucb.cashin.prediccion.HistoriaRacha
 import org.ucb.cashin.prediccion.ResumenAnual
+import org.ucb.cashin.prediccion.promedioNatural
 import org.ucb.cashin.ui.components.CashinBoton
 import org.ucb.cashin.ui.components.ImagenCashi
 import org.ucb.cashin.ui.components.RecursoCashi
@@ -102,19 +105,17 @@ internal fun HistoriaIntro(resumen: ResumenAnual, relleno: PaddingValues, onEmpe
                 Text(
                     text = if (resumen.nombre.isBlank()) stringResource(R.string.resumen_intro_sin_nombre)
                     else stringResource(R.string.resumen_intro_nombre, resumen.nombre.trim().uppercase()),
-                    style = EstiloEtiqueta.copy(letterSpacing = 3.sp),
+                    style = EstiloEtiqueta,
                     color = NaranjaClaro,
                     textAlign = TextAlign.Center,
                 )
             }
             Aparece(2) {
-                val titulo = stringResource(R.string.resumen_intro_titulo, resumen.anio)
-                TextoQueEntra(
-                    texto = titulo,
-                    textoFinal = titulo,
-                    estilo = estiloGigante(e.sp(62f)),
+                Text(
+                    text = stringResource(R.string.resumen_intro_titulo, resumen.anio),
+                    style = estiloTitulo(e),
                     color = Blanco,
-                    alineacion = TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -172,25 +173,30 @@ internal fun HistoriaAnotacionesDelAnio(datos: HistoriaAnotaciones, relleno: Pad
     val texto = VerdeOscuro
     val total = rememberConteo(datos.total)
     HistoriaConEspacio(relleno) { e ->
-        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro, marca = stringResource(R.string.resumen_xp, datos.xp), alturaMarca = 0.56f)
+        // Sin marca de agua: aquí casi toda la pantalla tiene texto.
+        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro)
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(8f))) {
-            // Arriba: el número gigante de borde a borde.
-            Column {
+            // Arriba: el número gigante se queda con el alto que sobra (crece o se achica); las tarjetas de abajo
+            // miden siempre según su contenido y nunca se aplastan.
+            Column(verticalArrangement = Arrangement.Bottom, modifier = Modifier.weight(1f)) {
                 Aparece(0) { Text(stringResource(R.string.resumen_anotaste), style = EstiloEtiqueta, color = texto) }
                 Aparece(1) {
                     TextoQueEntra(
                         texto = total.toString(),
                         textoFinal = datos.total.toString(),
-                        estilo = estiloGigante(e.sp(190f)),
+                        // Crece hasta llenar el ancho (y el alto que le quede); sin aire de línea arriba ni abajo.
+                        estilo = estiloGigante(e.sp(210f)),
                         color = texto,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Aparece(2) {
+                    // Se lee junto al número: en negrita gigante, en una línea y casi a todo el ancho.
                     Text(
                         text = stringResource(R.string.resumen_veces_tu_plata),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = e.sp(24f), lineHeight = e.sp(30f)),
+                        style = estiloTitulo(e),
                         color = texto,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
                 Aparece(3) {
@@ -203,10 +209,11 @@ internal fun HistoriaAnotacionesDelAnio(datos: HistoriaAnotaciones, relleno: Pad
                 }
             }
             // Centro: los datos a la izquierda y Cashi con la estrella, grande, a la derecha.
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            val conLineaXp = e.alto / LocalDensity.current.fontScale >= ALTO_CON_LINEA_XP
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(e.dp(10f), Alignment.CenterVertically),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(e.dp(10f)),
+                    modifier = Modifier.weight(1f),
                 ) {
                     datos.diasUsando?.let { dias ->
                         Aparece(4) {
@@ -222,11 +229,17 @@ internal fun HistoriaAnotacionesDelAnio(datos: HistoriaAnotaciones, relleno: Pad
                             valor = stringResource(R.string.resumen_xp, rememberConteo(datos.xp, retardoMs = 700)),
                             texto = stringResource(R.string.resumen_llegaste_nivel, datos.nivel),
                             e = e,
+                            extra = if (conLineaXp) stringResource(R.string.resumen_xp_del_anio) else null,
                         )
                     }
                 }
-                Aparece(5, modifier = Modifier.weight(1.1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    CashiConHalo(RecursoCashi.XP, colorHalo = Naranja, maximo = e.cashi(0.4f), modifier = Modifier.fillMaxSize())
+                Aparece(5, contentAlignment = Alignment.Center) {
+                    CashiConHalo(
+                        RecursoCashi.XP,
+                        colorHalo = Naranja,
+                        proporcion = 0.96f,
+                        modifier = Modifier.size(minOf(e.ancho * 0.46f, e.cashi(0.3f))),
+                    )
                 }
             }
             // Abajo: el medio de pago, a lo ancho.
@@ -260,21 +273,20 @@ internal fun HistoriaAnotacionesDelAnio(datos: HistoriaAnotaciones, relleno: Pad
     }
 }
 
-/** "Casi 3", "Más de 2" o "2" anotaciones por día. */
+/** El promedio redondeado a algo natural (ver [promedioNatural]): 138 en 49 días → "Casi 3 anotaciones por día". */
 @Composable
 private fun textoPromedio(promedio: BigDecimal): String {
-    val entero = promedio.setScale(0, RoundingMode.DOWN).toInt()
-    val decimales = promedio.subtract(BigDecimal(entero))
-    return when {
-        decimales.signum() == 0 -> pluralStringResource(R.plurals.resumen_promedio_exacto, entero, entero)
-        decimales >= BigDecimal("0.5") -> pluralStringResource(R.plurals.resumen_promedio_casi, entero + 1, entero + 1)
-        else -> pluralStringResource(R.plurals.resumen_promedio_mas_de, entero, entero)
+    val natural = promedioNatural(promedio)
+    val n = natural.cantidad
+    return when (natural.forma) {
+        FormaPromedio.CASI -> pluralStringResource(R.plurals.resumen_promedio_casi, n, n)
+        FormaPromedio.UNAS -> pluralStringResource(R.plurals.resumen_promedio_mas_de, n, n)
+        FormaPromedio.EXACTO -> pluralStringResource(R.plurals.resumen_promedio_exacto, n, n)
     }
 }
 
-
 @Composable
-private fun DatoEnTarjeta(valor: String, texto: String, e: Espacio) {
+private fun DatoEnTarjeta(valor: String, texto: String, e: Espacio, extra: String? = null) {
     TarjetaClara(relleno = e.dp(14f)) {
         Text(
             text = valor,
@@ -284,8 +296,12 @@ private fun DatoEnTarjeta(valor: String, texto: String, e: Espacio) {
             maxLines = 1,
         )
         Text(texto, style = MaterialTheme.typography.bodySmall, color = GrisTexto)
+        extra?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = GrisTexto) }
     }
 }
+
+/** Con menos alto que esto (a letra normal), la tarjeta del XP no lleva la línea "de experiencia este año". */
+private val ALTO_CON_LINEA_XP = 600.dp
 
 // ================================================================== 3. Tu mejor racha
 
@@ -301,7 +317,7 @@ internal fun HistoriaRachaDelAnio(racha: HistoriaRacha, anio: Int, relleno: Padd
                     Text(dias.toString(), style = estiloGigante(e.sp(96f)), color = Blanco, maxLines = 1)
                     Text(
                         text = pluralStringResource(R.plurals.resumen_dias_seguidos_anotando, racha.dias),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = e.sp(22f), lineHeight = e.sp(28f)),
+                        style = estiloTitulo(e),
                         color = Blanco,
                         modifier = Modifier.padding(start = 12.dp),
                     )
@@ -455,14 +471,12 @@ internal fun HistoriaCategoriasDelAnio(
         FondoVivo(
             acento = Verde,
             colorMarca = VerdeOscuro,
-            marca = stringResource(R.string.resumen_porcentaje, datos.top.porcentaje),
-            alturaMarca = 0.7f,
         )
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
             Aparece(0) {
                 Text(
                     text = tituloCategoria(datos.top),
-                    style = estiloGigante(e.sp(36f)),
+                    style = estiloTitulo(e),
                     color = VerdeOscuro,
                 )
             }
@@ -634,7 +648,8 @@ private fun fraseCategoria(grupo: GrupoCategoria): Int = when (grupo) {
 internal fun HistoriaMesesDelAnio(datos: HistoriaMeses, moneda: String, relleno: PaddingValues) {
     val crecer = rememberAvanceEntrada(retardoMs = 500, duracionMs = 1000)
     HistoriaConEspacio(relleno) { e ->
-        FondoVivo(acento = Verde, colorMarca = VerdeOscuro, marca = datos.meses.first().mes.year.toString(), alturaMarca = 0.22f)
+        // La marca de agua va solo detrás del nombre del mes (el texto héroe).
+        FondoVivo(acento = Verde, colorMarca = VerdeOscuro, marca = datos.meses.first().mes.year.toString(), alturaMarca = 0.16f)
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
             val mejor = datos.mejor
             Column {
@@ -646,13 +661,10 @@ internal fun HistoriaMesesDelAnio(datos: HistoriaMeses, moneda: String, relleno:
                     )
                 }
                 Aparece(1) {
-                    val titulo = if (mejor != null) Formato.nombreMes(mejor.mes) else stringResource(R.string.resumen_sin_mejor_mes_titulo)
-                    TextoQueEntra(
-                        texto = titulo,
-                        textoFinal = titulo,
-                        estilo = estiloGigante(e.sp(78f)),
+                    Text(
+                        text = if (mejor != null) Formato.nombreMes(mejor.mes) else stringResource(R.string.resumen_sin_mejor_mes_titulo),
+                        style = estiloTitulo(e),
                         color = VerdeOscuro,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Aparece(2) {
@@ -795,7 +807,7 @@ internal fun HistoriaMuyPoco(resumen: ResumenAnual, relleno: PaddingValues, onCe
             Aparece(1) {
                 Text(
                     text = stringResource(R.string.resumen_muy_poco_titulo),
-                    style = estiloGigante(e.sp(30f)),
+                    style = estiloTitulo(e),
                     color = VerdeOscuro,
                     textAlign = TextAlign.Center,
                 )

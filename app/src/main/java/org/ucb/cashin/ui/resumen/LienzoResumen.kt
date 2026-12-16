@@ -151,14 +151,17 @@ internal fun FondoVivo(
     }
 }
 
-/** Un texto gigante y muy tenue, de borde a borde (como "2026" detrás del video). */
+/**
+ * Un texto gigante y muy tenue, de borde a borde (como "2026" detrás del video).
+ * Va solo detrás de zonas sin texto (Cashi) o del número héroe, nunca detrás de un párrafo.
+ */
 @Composable
 internal fun MarcaDeAgua(texto: String, color: Color, modifier: Modifier = Modifier) {
     TextoQueEntra(
         texto = texto,
         textoFinal = texto,
         estilo = estiloGigante(420.sp),
-        color = color.copy(alpha = 0.07f),
+        color = color.copy(alpha = 0.06f),
         alineacion = TextAlign.Center,
         modifier = modifier.fillMaxWidth(),
     )

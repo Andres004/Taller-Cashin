@@ -116,7 +116,7 @@ internal fun HistoriaCompartir(resumen: ResumenAnual, relleno: PaddingValues, on
         // (la tarjeta y los botones ya lo dicen).
         val chica = e.alto < ALTO_COMPACTO
         val conTitulo = e.alto >= ALTO_SIN_TITULO
-        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro, marca = resumen.anio.toString(), alturaMarca = 0.97f, ondas = false)
+        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro, ondas = false)
         ColumnaHistoria(
             relleno,
             e,
@@ -125,7 +125,7 @@ internal fun HistoriaCompartir(resumen: ResumenAnual, relleno: PaddingValues, on
         ) {
             if (conTitulo) {
                 Aparece(0) {
-                    Text(stringResource(R.string.resumen_comparte_tu_anio), style = estiloGigante(if (chica) 22.sp else e.sp(32f)), color = VerdeOscuro)
+                    Text(stringResource(R.string.resumen_comparte_tu_anio), style = estiloTitulo(e), color = VerdeOscuro)
                 }
             }
             // La tarjeta crece hasta llenar todo el espacio entre el título y los botones.
@@ -210,26 +210,26 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
                 }
             }
         }
-        // Con [llenar], la fila de la personalidad se queda con el alto que sobre y Cashi crece con ella.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .then(if (llenar) Modifier.weight(1f).fillMaxWidth() else Modifier),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        if (llenar) {
+            // La tarjeta se estira hasta los botones: ese alto lo ocupa Cashi, debajo del nombre y a todo el ancho,
+            // así la tarjeta nunca queda con un hueco vacío por dentro.
+            Column(modifier = Modifier.padding(top = 8.dp).weight(1f).fillMaxWidth()) {
                 Text(stringResource(R.string.resumen_soy), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
                 Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 22.sp else 28.sp), color = Blanco)
-            }
-            if (llenar) {
                 CashiConHalo(
                     resumen.personalidad.poseCashi(),
                     colorHalo = NaranjaClaro,
                     modifier = Modifier
-                        .weight(0.9f)
-                        .fillMaxHeight(),
+                        .weight(1f)
+                        .fillMaxWidth(),
                 )
-            } else {
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.resumen_soy), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                    Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 22.sp else 28.sp), color = Blanco)
+                }
                 ImagenCashi(resumen.personalidad.poseCashi(), contentDescription = null, modifier = Modifier.size(if (compacta) 60.dp else 84.dp))
             }
         }

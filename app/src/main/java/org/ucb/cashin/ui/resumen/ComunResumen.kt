@@ -57,7 +57,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
@@ -137,7 +139,54 @@ internal fun estiloGigante(tamano: TextUnit) = TextStyle(
     fontFamily = Poppins,
     fontWeight = FontWeight.ExtraBold,
     fontSize = tamano,
-    lineHeight = tamano * 1.02f,
+    lineHeight = tamano * ALTO_LINEA_GIGANTE,
+    lineHeightStyle = SinAireDeLinea,
+    platformStyle = SinRellenoDeFuente,
+)
+
+/**
+ * El único estilo de título de historia ("Tu 2026 con Cashin", "veces tu plata", "Comida, sin duda.",
+ * el nombre de la personalidad...): Poppins negrita y el MISMO tamaño en las 14 historias.
+ * Mide [TAMANO_TITULO] sp; en teléfonos angostos (menos de [ANCHO_TITULO_COMPLETO] dp) se calcula UN solo tamaño
+ * menor a partir del ancho de la pantalla, igual para todas. Nunca se adapta historia por historia: si un título
+ * no entra en una línea, pasa a 2 o 3 líneas sin partir palabras. Los números héroe no lo usan.
+ */
+internal fun estiloTitulo(e: Espacio): TextStyle {
+    val tamano = if (e.ancho < ANCHO_TITULO_COMPLETO) {
+        (TAMANO_TITULO * e.ancho.value / ANCHO_TITULO_COMPLETO.value).sp
+    } else {
+        TAMANO_TITULO.sp
+    }
+    return TextStyle(
+        fontFamily = Poppins,
+        fontWeight = FontWeight.Bold,
+        fontSize = tamano,
+        lineHeight = tamano * ALTO_LINEA_TITULO,
+        lineHeightStyle = SinAireDeLinea,
+        platformStyle = SinRellenoDeFuente,
+    )
+}
+
+/** Tamaño de los títulos de historia. */
+private const val TAMANO_TITULO = 39f
+
+/** Desde este ancho de pantalla el título va con su tamaño completo. */
+private val ANCHO_TITULO_COMPLETO = 390.dp
+
+/** Las 2 o 3 líneas de un título quedan compactas, pero sin pisarse (los tildes y la ñ tienen su lugar). */
+private const val ALTO_LINEA_TITULO = 1.05f
+
+/** Los textos gigantes van con la línea justa (0,9 × el tamaño) y sin aire arriba ni abajo. */
+private const val ALTO_LINEA_GIGANTE = 0.9f
+private val SinAireDeLinea = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both)
+private val SinRellenoDeFuente = PlatformTextStyle(includeFontPadding = false)
+
+/** Un estilo con la línea ajustada a [tamano] y sin aire (lo que usa [TextoQueEntra] al achicar). */
+private fun TextStyle.ajustado(tamano: TextUnit) = copy(
+    fontSize = tamano,
+    lineHeight = tamano * ALTO_LINEA_GIGANTE,
+    lineHeightStyle = SinAireDeLinea,
+    platformStyle = SinRellenoDeFuente,
 )
 
 internal val EstiloEtiqueta = TextStyle(
@@ -274,7 +323,8 @@ internal fun rememberMontoConteo(objetivo: BigDecimal, retardoMs: Int = 250, dur
  * Un número o una frase corta en letra gigante que achica su tamaño hasta entrar en el ancho disponible.
  * Respeta los saltos de línea de [textoFinal] (no corta palabras). Se mide con [textoFinal]
  * (el valor ya contado), así la letra no cambia mientras el número cuenta.
- * [estilo] trae el tamaño máximo: en pantallas anchas crece hasta ahí.
+ * [estilo] trae el tamaño máximo: en pantallas anchas crece hasta ahí. También se achica si no entra
+ * en el alto que le dejan.
  */
 @Composable
 internal fun TextoQueEntra(
@@ -289,19 +339,22 @@ internal fun TextoQueEntra(
     val lineas = textoFinal.lines().size
     BoxWithConstraints(modifier = modifier) {
         val ancho = constraints.maxWidth
-        val tamano = remember(textoFinal, estilo, ancho) {
+        // Si su zona tiene un alto acotado (por ejemplo, una fila con weight), tampoco se pasa de ese alto:
+        // así un número héroe nunca se sale de su lugar ni tapa el bloque de abajo.
+        val alto = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
+        val tamano = remember(textoFinal, estilo, ancho, alto) {
             var actual = estilo.fontSize
             val minimo = estilo.fontSize * 0.3f
-            while (actual > minimo &&
-                medidor.measure(textoFinal, estilo.copy(fontSize = actual, lineHeight = actual * 1.02f), softWrap = false).size.width > ancho
-            ) {
+            while (actual > minimo) {
+                val medida = medidor.measure(textoFinal, estilo.ajustado(actual), softWrap = false).size
+                if (medida.width <= ancho && medida.height <= alto) break
                 actual *= 0.94f
             }
             actual
         }
         Text(
             text = texto,
-            style = estilo.copy(fontSize = tamano, lineHeight = tamano * 1.02f),
+            style = estilo.ajustado(tamano),
             color = color,
             maxLines = lineas,
             softWrap = false,

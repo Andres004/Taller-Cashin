@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +26,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.zIndex
+import org.ucb.cashin.ui.theme.Negro
+import org.ucb.cashin.ui.theme.NaranjaTexto
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,12 +86,7 @@ internal fun HistoriaMomentoDelAnio(datos: HistoriaMomento, moneda: String, rell
     val porcentaje = rememberConteo(datos.porcentaje)
     val crecer = rememberAvanceEntrada(retardoMs = 600, duracionMs = 900)
     HistoriaConEspacio(relleno) { e ->
-        FondoVivo(
-            acento = Naranja,
-            colorMarca = VerdeOscuro,
-            marca = stringResource(R.string.resumen_porcentaje, datos.porcentaje),
-            alturaMarca = 0.55f,
-        )
+        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro)
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
             // Arriba: el sol, el atardecer o la luna enorme asomándose por la esquina, detrás del encabezado.
             val tamanoIcono = minOf(e.ancho * 0.5f, e.dp(200f))
@@ -89,16 +95,19 @@ internal fun HistoriaMomentoDelAnio(datos: HistoriaMomento, moneda: String, rell
                 Aparece(1, modifier = Modifier.align(Alignment.TopEnd).offset(x = e.margen + asoma - e.margen * 0.2f)) {
                     IconoMomento(datos.momento, tamanoIcono)
                 }
-                Column(modifier = Modifier.padding(end = tamanoIcono - asoma - e.margen * 0.8f + 8.dp)) {
+                // Los textos van pegados abajo del encabezado, junto a la tarjeta: el aire queda arriba, al lado del sol.
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(end = tamanoIcono - asoma - e.margen * 0.8f + 8.dp),
+                ) {
                     Aparece(0) { Text(stringResource(R.string.resumen_momento_titulo), style = EstiloEtiqueta, color = VerdeOscuro) }
                     Aparece(1) {
-                        val nombre = stringResource(datos.momento.nombre())
-                        TextoQueEntra(
-                            texto = nombre,
-                            textoFinal = nombre,
-                            estilo = estiloGigante(e.sp(64f)),
+                        Text(
+                            text = stringResource(datos.momento.nombre()),
+                            style = estiloTitulo(e),
                             color = VerdeOscuro,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
                         )
                     }
                     Aparece(2) {
@@ -131,19 +140,30 @@ internal fun HistoriaMomentoDelAnio(datos: HistoriaMomento, moneda: String, rell
                         )
                     }
                 }
-            } else {
-                Spacer(Modifier.weight(1f))
             }
-            // Abajo: Cashi pensando se asoma desde la esquina, junto a su frase.
-            Aparece(4) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    ImagenCashi(
-                        RecursoCashi.PENSANDO,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .offset(x = -e.margen * 0.6f)
-                            .size(e.dp(124f)),
-                    )
+            // Abajo: Cashi pensando se asoma desde la esquina, junto a su frase. Sin barras (no hubo gastos),
+            // esta fila se queda con el alto que sobra y Cashi crece con ella: nunca un espacio vacío.
+            val sinBarras = dia == null
+            Aparece(4, modifier = if (sinBarras) Modifier.weight(1f) else Modifier) {
+                Row(verticalAlignment = Alignment.Bottom, modifier = if (sinBarras) Modifier.fillMaxHeight() else Modifier) {
+                    if (sinBarras) {
+                        CashiConHalo(
+                            RecursoCashi.PENSANDO,
+                            colorHalo = Naranja,
+                            maximo = e.cashi(0.45f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    } else {
+                        ImagenCashi(
+                            RecursoCashi.PENSANDO,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .offset(x = -e.margen * 0.6f)
+                                .size(e.dp(124f)),
+                        )
+                    }
                     TarjetaRelieve(
                         fondo = NaranjaClaro,
                         relieve = BordeCampo,
@@ -296,87 +316,212 @@ private fun MomentoDia.fraseFinal(): Int = when (this) {
 internal fun HistoriaRecordsDelAnio(datos: HistoriaRecords, moneda: String, relleno: PaddingValues) {
     val mayor = rememberMontoConteo(datos.mayor.monto)
     HistoriaConEspacio(relleno) { e ->
-        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro, marca = datos.mayor.fecha.year.toString(), alturaMarca = 0.8f)
+        // Sin marca de agua: las tarjetas y sus textos ocupan casi toda la pantalla.
+        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro)
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
-            Aparece(0) { Text(stringResource(R.string.resumen_records_titulo), style = EstiloEtiqueta, color = VerdeOscuro) }
-            // La tarjeta héroe: el gasto más grande con el monto enorme y Cashi preocupado asomándose por arriba.
-            Aparece(1, modifier = Modifier.weight(1f)) {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val tamanoCashi = minOf(maxHeight * 0.5f, maxWidth * 0.42f, e.dp(170f))
-                    val asoma = tamanoCashi * 0.3f
-                    TarjetaRelieve(
-                        fondo = VerdeOscuro,
-                        relieve = RelieveOscuro,
-                        relleno = e.dp(18f),
-                        llenar = true,
-                        modifier = Modifier.padding(top = asoma),
-                    ) {
-                        Column(modifier = Modifier.padding(end = tamanoCashi * 0.85f)) {
-                            Text(stringResource(R.string.resumen_records_mayor), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
-                            EtiquetaCategoria(datos.mayor.categoria, colorTexto = Blanco)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        TextoQueEntra(
-                            texto = Formato.montoRedondo(mayor, moneda),
-                            textoFinal = Formato.montoRedondo(datos.mayor.monto, moneda),
-                            estilo = estiloGigante(e.sp(84f)),
-                            color = Blanco,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            text = listOfNotNull(datos.mayor.nota, Formato.fechaEnFrase(datos.mayor.fecha)).joinToString(stringResource(R.string.resumen_separador)),
-                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = e.sp(16f)),
-                            color = Blanco.copy(alpha = 0.88f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = stringResource(R.string.resumen_records_te_acuerdas),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
-                            fontWeight = FontWeight.Bold,
-                            color = NaranjaClaro,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                    ImagenCashi(
-                        RecursoCashi.PREOCUPADO,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = e.margen * 0.4f)
-                            .size(tamanoCashi),
-                    )
-                }
-            }
-            datos.menor?.let { menor ->
-                Aparece(2) { TarjetaGastoMenor(menor, moneda, e) }
-            }
-            Aparece(3) {
-                TarjetaRelieve(fondo = Naranja, relieve = NaranjaRelieve, relleno = e.dp(14f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(e.dp(50f))
-                                .background(Blanco, CircleShape),
-                        ) {
-                            Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = Naranja, modifier = Modifier.size(e.dp(28f)))
-                        }
-                        Column(modifier = Modifier.padding(start = 12.dp)) {
-                            Text(stringResource(R.string.resumen_records_dia), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = VerdeOscuro)
+            // En pantallas muy bajas (o con la letra agrandada) se omiten las líneas secundarias para que nada
+            // quede cortado: primero "¿Te acuerdas?" y "Es N veces tu promedio", después la tarjeta del más pequeño.
+            val altoEfectivo = e.alto / LocalDensity.current.fontScale
+            val compacto = altoEfectivo < ALTO_RECORDS_COMPLETO
+            val sinMenor = altoEfectivo < ALTO_RECORDS_CON_MENOR
+            // Arriba de la tarjeta: la etiqueta y el título (estilo compartido) pegados a la izquierda, y a la derecha
+            // Cashi preocupado, en el lugar que deja el título, asomándose sobre la tarjeta. Nunca encima del título.
+            ZonaTituloRecords(
+                e = e,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                titulo = {
+                    Column {
+                        Aparece(0) { Text(stringResource(R.string.resumen_records_titulo), style = EstiloEtiqueta, color = VerdeOscuro) }
+                        Aparece(1) {
                             Text(
-                                text = stringResource(
-                                    R.string.resumen_records_dia_texto,
-                                    Formato.fechaEnFrase(datos.diaMayor),
-                                    Formato.montoRedondo(datos.montoDiaMayor, moneda),
-                                ),
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
-                                fontWeight = FontWeight.Bold,
-                                color = Blanco,
+                                text = stringResource(R.string.resumen_records_momentos),
+                                style = estiloTitulo(e),
+                                color = VerdeOscuro,
+                                modifier = Modifier.padding(top = SEPARACION_TITULO),
                             )
                         }
                     }
+                },
+                tarjeta = { Aparece(1) { TarjetaGastoMayor(datos, mayor, moneda, e, reservaCashi = e.ancho * 0.4f, compacto = compacto) } },
+                cashi = { Aparece(1) { ImagenCashi(RecursoCashi.PREOCUPADO, contentDescription = null, modifier = Modifier.fillMaxSize()) } },
+            )
+            if (!sinMenor) {
+                datos.menor?.let { menor ->
+                    Aparece(2) { TarjetaGastoMenor(menor, moneda, e) }
                 }
+            }
+            // El día de más gasto solo si dice algo distinto del récord; si no, el gasto promedio.
+            Aparece(3) {
+                if (datos.diaDistintoAlRecord) {
+                    TarjetaNaranja(
+                        icono = Icons.Outlined.CalendarMonth,
+                        etiqueta = stringResource(R.string.resumen_records_dia),
+                        texto = stringResource(
+                            R.string.resumen_records_dia_texto,
+                            Formato.fechaEnFrase(datos.diaMayor),
+                            Formato.montoRedondo(datos.montoDiaMayor, moneda),
+                        ),
+                        detalle = null,
+                        e = e,
+                    )
+                } else {
+                    TarjetaNaranja(
+                        icono = Icons.AutoMirrored.Outlined.ReceiptLong,
+                        etiqueta = stringResource(R.string.resumen_records_promedio),
+                        texto = stringResource(R.string.resumen_records_promedio_texto, Formato.montoRedondo(datos.promedioGasto, moneda)),
+                        detalle = pluralStringResource(R.plurals.resumen_records_cantidad_gastos, datos.cantidadGastos, datos.cantidadGastos),
+                        e = e,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Qué parte de Cashi queda por delante del borde de la tarjeta. Es menos que el relleno de la tarjeta más
+ * su primera línea, así Cashi nunca tapa la categoría.
+ */
+private const val ASOMA_CASHI = 0.18f
+
+/** Lo que separa el título de la etiqueta, de Cashi y de la tarjeta (8 dp). */
+private val SEPARACION_TITULO = 8.dp
+
+/** Con menos alto que esto (a letra normal), la tarjeta del récord omite sus líneas secundarias. */
+private val ALTO_RECORDS_COMPLETO = 600.dp
+
+/** Con menos alto que esto, tampoco entra la tarjeta del gasto más pequeño. */
+private val ALTO_RECORDS_CON_MENOR = 520.dp
+
+/** Si a Cashi le queda menos que esto al lado del título, no se dibuja (nunca se achica hasta tapar algo). */
+private val CASHI_MINIMO_RECORDS = 56.dp
+
+/**
+ * La etiqueta y el título, la tarjeta del récord debajo y Cashi a la derecha del título. Primero se miden el
+ * título y la tarjeta con su alto natural (nunca se aplastan); la fila del título se queda con el alto que sobre,
+ * y Cashi crece con ella, solo en el ancho que deja el título (puede salirse hacia el borde derecho).
+ */
+@Composable
+private fun ZonaTituloRecords(
+    e: Espacio,
+    modifier: Modifier,
+    titulo: @Composable () -> Unit,
+    tarjeta: @Composable () -> Unit,
+    cashi: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(titulo, tarjeta, cashi), modifier = modifier) { (medibleTitulo, medibleTarjeta, medibleCashi), restricciones ->
+        val ancho = restricciones.maxWidth
+        val separacion = SEPARACION_TITULO.roundToPx()
+        val libres = Constraints(maxWidth = ancho)
+        val tituloMedido = medibleTitulo.first().measure(libres)
+        val tarjetaMedida = medibleTarjeta.first().measure(Constraints(minWidth = ancho, maxWidth = ancho))
+        val alto = if (restricciones.hasBoundedHeight) restricciones.maxHeight else tituloMedido.height + separacion + tarjetaMedida.height
+        // La fila del título: su alto natural, o todo lo que sobre arriba de la tarjeta si es más.
+        val fila = maxOf(tituloMedido.height + separacion, alto - tarjetaMedida.height)
+        val yTarjeta = fila
+        val anchoParaCashi = ancho - tituloMedido.width - separacion + e.margen.roundToPx()
+        val lado = minOf((fila / (1f - ASOMA_CASHI)).toInt(), anchoParaCashi, e.cashi(0.42f).roundToPx())
+        val cashiMedido = if (lado >= CASHI_MINIMO_RECORDS.roundToPx()) medibleCashi.first().measure(Constraints.fixed(lado, lado)) else null
+        layout(ancho, maxOf(alto, fila + tarjetaMedida.height)) {
+            tituloMedido.place(0, yTarjeta - separacion - tituloMedido.height)
+            tarjetaMedida.place(0, yTarjeta)
+            // Se asoma sobre el borde de la tarjeta y se dibuja por encima de ella, nunca sobre el título.
+            cashiMedido?.place(tituloMedido.width + separacion, yTarjeta - (lado * (1f - ASOMA_CASHI)).toInt(), zIndex = 1f)
+        }
+    }
+}
+
+/** El gasto más grande, de arriba abajo: categoría, nota, fecha, el monto enorme y cómo se compara. */
+@Composable
+private fun TarjetaGastoMayor(
+    datos: HistoriaRecords,
+    mayor: BigDecimal,
+    moneda: String,
+    e: Espacio,
+    reservaCashi: Dp,
+    compacto: Boolean = false,
+) {
+    val record = datos.mayor
+    TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = e.dp(18f)) {
+        // La primera línea deja libre la esquina donde se asoma Cashi.
+        Text(
+            text = stringResource(R.string.resumen_records_mayor),
+            style = EstiloEtiqueta.copy(fontSize = 11.sp),
+            color = NaranjaClaro,
+            modifier = Modifier.padding(end = reservaCashi),
+        )
+        EtiquetaCategoria(record.categoria, colorTexto = Blanco)
+        // Una nota de menos de 3 letras («si») no aporta nada: la fecha sube a su lugar.
+        record.nota?.takeIf { nota -> nota.count { it.isLetter() } >= 3 }?.let { nota ->
+            Text(
+                text = stringResource(R.string.resumen_records_nota, nota),
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+                fontWeight = FontWeight.Bold,
+                color = Blanco,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        Text(
+            text = Formato.fechaEnFrase(record.fecha),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Blanco.copy(alpha = 0.85f),
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        TextoQueEntra(
+            texto = Formato.montoRedondo(mayor, moneda),
+            textoFinal = Formato.montoRedondo(record.monto, moneda),
+            estilo = estiloGigante(e.sp(84f)),
+            color = Blanco,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        )
+        Text(
+            text = stringResource(R.string.resumen_records_parte_categoria, datos.porcentajeCategoria, nombreDe(record.categoria)),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = e.sp(15f), lineHeight = e.sp(21f)),
+            color = Blanco,
+        )
+        if (!compacto && datos.vecesPromedio >= 2) {
+            Text(
+                text = stringResource(R.string.resumen_records_veces_promedio, datos.vecesPromedio, Formato.montoRedondo(datos.promedioGasto, moneda)),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = e.sp(15f), lineHeight = e.sp(21f)),
+                fontWeight = FontWeight.Bold,
+                color = NaranjaClaro,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        if (!compacto) Text(
+            text = stringResource(R.string.resumen_records_te_acuerdas),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+            fontWeight = FontWeight.Bold,
+            color = NaranjaClaro,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** Tarjeta naranja con ícono; el texto va en negro, que es el que se lee bien sobre naranja. */
+@Composable
+private fun TarjetaNaranja(icono: ImageVector, etiqueta: String, texto: String, detalle: String?, e: Espacio) {
+    TarjetaRelieve(fondo = Naranja, relieve = NaranjaRelieve, relleno = e.dp(14f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(e.dp(50f))
+                    .background(Blanco, CircleShape),
+            ) {
+                Icon(icono, contentDescription = null, tint = NaranjaTexto, modifier = Modifier.size(e.dp(28f)))
+            }
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+                Text(etiqueta, style = EstiloEtiqueta.copy(fontSize = 11.sp), color = Negro)
+                Text(
+                    text = texto,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+                    fontWeight = FontWeight.Bold,
+                    color = Negro,
+                )
+                detalle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Negro) }
             }
         }
     }
@@ -468,5 +613,13 @@ private fun IconosMomentoPreview() = CashinTheme {
 @VistasHistoria
 @Composable
 private fun RecordsPreview() = CashinTheme {
+    // El día de más gasto es el mismo récord solo: se muestra el gasto promedio.
     MarcoHistoria(Historia.RECORDS, 2026, 14, 5, { 0.4f }, onCerrar = {}) { HistoriaRecordsDelAnio(resumenDeEjemplo.records!!, "BOB", it) }
+}
+
+@VistasHistoria
+@Composable
+private fun RecordsDiaDistintoPreview() = CashinTheme {
+    val records = resumenDeEjemplo.records!!.copy(montoDiaMayor = BigDecimal("1620"), gastosDiaMayor = 3)
+    MarcoHistoria(Historia.RECORDS, 2026, 14, 5, { 0.4f }, onCerrar = {}) { HistoriaRecordsDelAnio(records, "BOB", it) }
 }

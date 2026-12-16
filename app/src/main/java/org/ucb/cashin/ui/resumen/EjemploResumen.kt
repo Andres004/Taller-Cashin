@@ -18,6 +18,7 @@ import org.ucb.cashin.prediccion.PagosFijos
 import org.ucb.cashin.prediccion.Pronostico
 import org.ucb.cashin.prediccion.Seccion
 import org.ucb.cashin.prediccion.UsoSeccion
+import org.ucb.cashin.prediccion.nivelDe
 import org.ucb.cashin.prediccion.Fortaleza
 import org.ucb.cashin.prediccion.GrupoCategoria
 import org.ucb.cashin.prediccion.HistoriaAnotaciones
@@ -100,9 +101,10 @@ internal val resumenDeEjemplo = ResumenAnual(
     logros = HistoriaLogros(
         desafiosCumplidos = 14,
         xpDesafios = 700,
-        titulos = listOf("Alimentación bajo control", "Anota 5 días seguidos", "Un ahorro a tu meta"),
+        titulos = listOf("Alimentación bajo control", "Anota 5 días seguidos", "Un ahorro a tu meta", "Semana sin delivery", "Anota 3 días seguidos"),
         deudasSaldadas = 2,
         contraparte = "Amy",
+        nivel = nivelDe(900),
     ),
     personalidad = Personalidad.REY_DEL_QR,
     fortalezas = listOf(
@@ -121,7 +123,11 @@ internal val resumenDeEjemplo = ResumenAnual(
         mayor = GastoRecord(bd("1450"), CategoriaCorta("trans", "Transporte", "bus", "#2E7D32"), "Pasaje a Santa Cruz", LocalDate.of(2026, 7, 18)),
         menor = GastoRecord(bd("1.50"), CategoriaCorta("alim", "Alimentación", "restaurant", "#4CAF50"), "Chicle", LocalDate.of(2026, 4, 2)),
         diaMayor = LocalDate.of(2026, 7, 18),
-        montoDiaMayor = bd("1620"),
+        montoDiaMayor = bd("1450"),
+        gastosDiaMayor = 1,
+        porcentajeCategoria = 41,
+        promedioGasto = bd("37.40"),
+        cantidadGastos = 169,
     ),
     ingresos = HistoriaIngresos(
         total = bd("38400"),
@@ -144,7 +150,7 @@ internal val resumenDeEjemplo = ResumenAnual(
     futuro = HistoriaFuturo(
         mes = LocalDate.of(2027, 1, 1),
         pronostico = Pronostico(bd("2930.00"), bd("2640.00"), bd("3220.00"), Confianza.ALTA, 6),
-        meta = MetaFutura("Celular nuevo", LocalDate.of(2027, 5, 16), bd("120"), 4),
+        meta = MetaFutura("Celular nuevo", LocalDate.of(2027, 5, 16), bd("120"), 4, porcentaje = 42, faltante = bd("1450")),
     ),
 )
 
