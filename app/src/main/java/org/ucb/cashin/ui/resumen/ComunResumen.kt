@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -56,7 +57,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -66,7 +71,10 @@ import kotlinx.coroutines.delay
 import org.ucb.cashin.R
 import org.ucb.cashin.model.MedioPago
 import org.ucb.cashin.prediccion.Historia
+import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.theme.Blanco
+import org.ucb.cashin.ui.theme.BordeCampo
+import org.ucb.cashin.ui.theme.CremaTarjeta
 import org.ucb.cashin.ui.theme.Crema
 import org.ucb.cashin.ui.theme.Naranja
 import org.ucb.cashin.ui.theme.NaranjaClaro
@@ -97,11 +105,16 @@ internal val RelieveOscuro: Color = lerp(VerdeOscuro, Negro, 0.35f)
 internal fun Historia.fondo(): Color = when (this) {
     Historia.INTRO -> VerdeOscuro
     Historia.ANOTACIONES -> NaranjaClaro
+    Historia.MOMENTO -> Crema
     Historia.RACHA -> VerdeProfundo
     Historia.CATEGORIAS -> Crema
+    Historia.RECORDS -> NaranjaClaro
     Historia.MESES -> VerdeClaro
+    Historia.INGRESOS -> VerdeClaro
     Historia.METAS -> Crema
     Historia.LOGROS -> Naranja
+    Historia.USO -> VerdeOscuro
+    Historia.FUTURO -> Crema
     Historia.PERSONALIDAD -> VerdeNoche
     Historia.COMPARTIR -> Crema
     Historia.MUY_POCO -> Crema
@@ -109,7 +122,11 @@ internal fun Historia.fondo(): Color = when (this) {
 
 /** En fondos oscuros las barras y los textos van en blanco; en claros, en verde oscuro. */
 internal fun Historia.esOscura(): Boolean =
-    this == Historia.INTRO || this == Historia.RACHA || this == Historia.PERSONALIDAD
+    this == Historia.INTRO || this == Historia.RACHA || this == Historia.USO || this == Historia.PERSONALIDAD
+
+/** El primer Cashi de [opciones] que no repite el de la historia anterior (ni los que ya están en esta). */
+internal fun primeraPoseDistinta(opciones: List<RecursoCashi>, evitar: Set<RecursoCashi?>): RecursoCashi =
+    opciones.firstOrNull { it !in evitar } ?: opciones.first()
 
 internal fun Historia.colorTexto(): Color = when {
     esOscura() -> Blanco
@@ -122,7 +139,54 @@ internal fun estiloGigante(tamano: TextUnit) = TextStyle(
     fontFamily = Poppins,
     fontWeight = FontWeight.ExtraBold,
     fontSize = tamano,
-    lineHeight = tamano * 1.02f,
+    lineHeight = tamano * ALTO_LINEA_GIGANTE,
+    lineHeightStyle = SinAireDeLinea,
+    platformStyle = SinRellenoDeFuente,
+)
+
+/**
+ * El único estilo de título de historia ("Tu 2026 con Cashin", "veces tu plata", "Comida, sin duda.",
+ * el nombre de la personalidad...): Poppins negrita y el MISMO tamaño en las 14 historias.
+ * Mide [TAMANO_TITULO] sp; en teléfonos angostos (menos de [ANCHO_TITULO_COMPLETO] dp) se calcula UN solo tamaño
+ * menor a partir del ancho de la pantalla, igual para todas. Nunca se adapta historia por historia: si un título
+ * no entra en una línea, pasa a 2 o 3 líneas sin partir palabras. Los números héroe no lo usan.
+ */
+internal fun estiloTitulo(e: Espacio): TextStyle {
+    val tamano = if (e.ancho < ANCHO_TITULO_COMPLETO) {
+        (TAMANO_TITULO * e.ancho.value / ANCHO_TITULO_COMPLETO.value).sp
+    } else {
+        TAMANO_TITULO.sp
+    }
+    return TextStyle(
+        fontFamily = Poppins,
+        fontWeight = FontWeight.Bold,
+        fontSize = tamano,
+        lineHeight = tamano * ALTO_LINEA_TITULO,
+        lineHeightStyle = SinAireDeLinea,
+        platformStyle = SinRellenoDeFuente,
+    )
+}
+
+/** Tamaño de los títulos de historia. */
+private const val TAMANO_TITULO = 39f
+
+/** Desde este ancho de pantalla el título va con su tamaño completo. */
+private val ANCHO_TITULO_COMPLETO = 390.dp
+
+/** Las 2 o 3 líneas de un título quedan compactas, pero sin pisarse (los tildes y la ñ tienen su lugar). */
+private const val ALTO_LINEA_TITULO = 1.05f
+
+/** Los textos gigantes van con la línea justa (0,9 × el tamaño) y sin aire arriba ni abajo. */
+private const val ALTO_LINEA_GIGANTE = 0.9f
+private val SinAireDeLinea = LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.Both)
+private val SinRellenoDeFuente = PlatformTextStyle(includeFontPadding = false)
+
+/** Un estilo con la línea ajustada a [tamano] y sin aire (lo que usa [TextoQueEntra] al achicar). */
+private fun TextStyle.ajustado(tamano: TextUnit) = copy(
+    fontSize = tamano,
+    lineHeight = tamano * ALTO_LINEA_GIGANTE,
+    lineHeightStyle = SinAireDeLinea,
+    platformStyle = SinRellenoDeFuente,
 )
 
 internal val EstiloEtiqueta = TextStyle(
@@ -255,6 +319,51 @@ internal fun rememberMontoConteo(objetivo: BigDecimal, retardoMs: Int = 250, dur
     return if (avance >= 1f) objetivo else objetivo.multiply(BigDecimal(avance.toString()))
 }
 
+/**
+ * Un número o una frase corta en letra gigante que achica su tamaño hasta entrar en el ancho disponible.
+ * Respeta los saltos de línea de [textoFinal] (no corta palabras). Se mide con [textoFinal]
+ * (el valor ya contado), así la letra no cambia mientras el número cuenta.
+ * [estilo] trae el tamaño máximo: en pantallas anchas crece hasta ahí. También se achica si no entra
+ * en el alto que le dejan.
+ */
+@Composable
+internal fun TextoQueEntra(
+    texto: String,
+    textoFinal: String,
+    estilo: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    alineacion: TextAlign = TextAlign.Start,
+) {
+    val medidor = rememberTextMeasurer()
+    val lineas = textoFinal.lines().size
+    BoxWithConstraints(modifier = modifier) {
+        val ancho = constraints.maxWidth
+        // Si su zona tiene un alto acotado (por ejemplo, una fila con weight), tampoco se pasa de ese alto:
+        // así un número héroe nunca se sale de su lugar ni tapa el bloque de abajo.
+        val alto = if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE
+        val tamano = remember(textoFinal, estilo, ancho, alto) {
+            var actual = estilo.fontSize
+            val minimo = estilo.fontSize * 0.3f
+            while (actual > minimo) {
+                val medida = medidor.measure(textoFinal, estilo.ajustado(actual), softWrap = false).size
+                if (medida.width <= ancho && medida.height <= alto) break
+                actual *= 0.94f
+            }
+            actual
+        }
+        Text(
+            text = texto,
+            style = estilo.ajustado(tamano),
+            color = color,
+            maxLines = lineas,
+            softWrap = false,
+            textAlign = alineacion,
+            modifier = if (alineacion == TextAlign.Start) Modifier else Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 // ------------------------------------------------------------------ Decoración
 
 /** Círculos grandes y suaves de fondo. */
@@ -272,7 +381,7 @@ private class PapelConfeti(val x: Float, val y: Float, val velocidad: Float, val
 
 /** Confeti que cae despacio y sin parar (decoración de la intro y de la tarjeta de Inicio). */
 @Composable
-internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, escala: Float = 1f) {
+internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, escala: Float = 1f, alfa: Float = 0.85f) {
     val colores = remember { listOf(Naranja, NaranjaClaro, VerdeClaro, Verde) }
     val papeles = remember(cantidad) {
         val azar = Random(2026)
@@ -300,7 +409,7 @@ internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, esc
                     color = colores[p.color],
                     topLeft = centro - Offset(5 * u * p.ancho, 2.5f * u),
                     size = Size(10 * u * p.ancho, 5 * u),
-                    alpha = 0.85f,
+                    alpha = alfa,
                 )
             }
         }
@@ -309,22 +418,50 @@ internal fun ConfetiSuave(modifier: Modifier = Modifier, cantidad: Int = 22, esc
 
 // ------------------------------------------------------------------ Tarjetas y botones
 
-/** Tarjeta con relieve abajo (como TarjetaJuego) para fondos de color. */
+/**
+ * Tarjeta con relieve abajo (como TarjetaJuego) para fondos de color.
+ * Con [llenar], ocupa todo el alto que le den (por ejemplo con weight) y su contenido también.
+ */
 @Composable
 internal fun TarjetaRelieve(
     fondo: Color,
     relieve: Color,
     modifier: Modifier = Modifier,
     relleno: Dp = 16.dp,
+    llenar: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
+    val alto = if (llenar) Modifier.fillMaxHeight() else Modifier
     Surface(shape = RoundedCornerShape(22.dp), color = relieve, modifier = modifier.fillMaxWidth()) {
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = fondo,
-            modifier = Modifier.padding(bottom = 5.dp),
+            modifier = Modifier.padding(bottom = 5.dp).then(alto),
         ) {
-            Column(modifier = Modifier.padding(relleno), content = contenido)
+            Column(modifier = Modifier.padding(relleno).then(alto), content = contenido)
+        }
+    }
+}
+
+/**
+ * La misma tarjeta crema con borde y relieve de TarjetaJuego (ui/components), pero que puede
+ * estirarse ([llenar]) para ocupar la zona que le toca en la historia.
+ */
+@Composable
+internal fun TarjetaClara(
+    modifier: Modifier = Modifier,
+    llenar: Boolean = false,
+    relleno: Dp = 16.dp,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    val alto = if (llenar) Modifier.fillMaxHeight() else Modifier
+    Surface(shape = RoundedCornerShape(20.dp), color = BordeCampo, modifier = modifier.fillMaxWidth()) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = CremaTarjeta,
+            modifier = Modifier.padding(start = 2.dp, top = 2.dp, end = 2.dp, bottom = 5.dp).then(alto),
+        ) {
+            Column(modifier = Modifier.padding(relleno).then(alto), content = contenido)
         }
     }
 }

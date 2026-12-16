@@ -954,7 +954,7 @@
     <string name="resumen_entrada_solo_diciembre">SOLO EN DICIEMBRE</string>
     <string name="resumen_entrada_hasta_enero">HASTA EL 15 DE ENERO</string>
     <string name="resumen_entrada_titulo">Tu %1$d con Cashin ya está listo</string>
-    <string name="resumen_entrada_texto">Mira cómo te fue este año, en 9 historias.</string>
+    <string name="resumen_entrada_texto">Mira cómo te fue este año.</string>
     <string name="resumen_entrada_boton">Ver mi año ▶</string>
 
     <string name="resumen_intro_nombre">%1$s, ESTE FUE</string>
@@ -973,8 +973,8 @@
         <item quantity="other">Casi %1$d anotaciones por día. Cashi está orgulloso de ti.</item>
     </plurals>
     <plurals name="resumen_promedio_mas_de">
-        <item quantity="one">Más de %1$d anotación por día. Cashi está orgulloso de ti.</item>
-        <item quantity="other">Más de %1$d anotaciones por día. Cashi está orgulloso de ti.</item>
+        <item quantity="one">Unas %1$d anotación por día. Cashi está orgulloso de ti.</item>
+        <item quantity="other">Unas %1$d anotaciones por día. Cashi está orgulloso de ti.</item>
     </plurals>
     <plurals name="resumen_promedio_exacto">
         <item quantity="one">%1$d anotación por día. Cashi está orgulloso de ti.</item>
@@ -986,6 +986,7 @@
     </plurals>
     <string name="resumen_xp">%1$d XP</string>
     <string name="resumen_llegaste_nivel">llegaste al nivel %1$d</string>
+    <string name="resumen_xp_del_anio">de experiencia este año</string>
     <string name="resumen_forma_favorita">TU FORMA FAVORITA DE PAGAR</string>
     <!-- %1$s = QR, Efectivo...; %2$d = porcentaje -->
     <string name="resumen_medio_porcentaje">%1$s, el %2$d %% de las veces</string>
@@ -1073,6 +1074,7 @@
         <item quantity="other">desafíos ganados</item>
     </plurals>
     <string name="resumen_xp_por_cumplirlos">+%1$d XP por cumplirlos</string>
+    <string name="resumen_xp_pildora">+%1$d XP</string>
     <string name="resumen_tus_favoritos">TUS FAVORITOS</string>
     <string name="resumen_cuentas_claras">CUENTAS CLARAS</string>
     <plurals name="resumen_saldaste">
@@ -1149,4 +1151,131 @@
         <item quantity="one">Llevas %1$d anotación en %2$d. Con 10 ya hay resumen.</item>
         <item quantity="other">Llevas %1$d anotaciones en %2$d. Con 10 ya hay resumen.</item>
     </plurals>
+
+    <!-- Tu 2026 con Cashin: contenido nuevo -->
+    <string name="resumen_intro_unido">Te uniste a Cashin el %1$s de %2$d</string>
+
+    <string name="resumen_momento_titulo">TU MOMENTO FAVORITO</string>
+    <string name="resumen_momento_manana">Mañana</string>
+    <string name="resumen_momento_tarde">Tarde</string>
+    <string name="resumen_momento_noche">Noche</string>
+    <string name="resumen_momento_porcentaje_manana">El %1$d %% de tus anotaciones fueron de mañana.</string>
+    <string name="resumen_momento_porcentaje_tarde">El %1$d %% de tus anotaciones fueron de tarde.</string>
+    <string name="resumen_momento_porcentaje_noche">El %1$d %% de tus anotaciones fueron de noche.</string>
+    <string name="resumen_momento_gasto_por_dia">TU GASTO POR DÍA</string>
+    <string name="resumen_momento_dia_mas_gasto">%1$s son tu día de más gasto: %2$s en el año.</string>
+    <string-array name="resumen_los_dias">
+        <item>Los lunes</item>
+        <item>Los martes</item>
+        <item>Los miércoles</item>
+        <item>Los jueves</item>
+        <item>Los viernes</item>
+        <item>Los sábados</item>
+        <item>Los domingos</item>
+    </string-array>
+    <string name="resumen_momento_frase_manana">Cashi también madruga: anotas temprano y el día empieza en orden.</string>
+    <string name="resumen_momento_frase_tarde">Después del almuerzo es tu hora de cuentas. Cashi toma nota.</string>
+    <string name="resumen_momento_frase_noche">Cashi también es noctámbulo: cierras el día con tus cuentas claras.</string>
+
+    <string name="resumen_records_titulo">TUS RÉCORDS DEL AÑO</string>
+    <string name="resumen_records_momentos">Tu año tuvo\nsus momentos</string>
+    <string name="resumen_records_mayor">TU GASTO MÁS GRANDE</string>
+    <string name="resumen_records_te_acuerdas">¿Te acuerdas de esto?</string>
+    <string name="resumen_records_menor">TU GASTO MÁS PEQUEÑO</string>
+    <string name="resumen_records_dia">TU DÍA DE MÁS GASTO</string>
+    <string name="resumen_records_dia_texto">El %1$s, con %2$s</string>
+    <string name="resumen_records_nota">«%1$s»</string>
+    <string name="resumen_records_parte_categoria">Fue el %1$d %% de todo lo que gastaste en %2$s este año.</string>
+    <string name="resumen_records_veces_promedio">Es %1$d veces tu gasto promedio (%2$s).</string>
+    <string name="resumen_records_promedio">TU GASTO PROMEDIO</string>
+    <string name="resumen_records_promedio_texto">%1$s por gasto</string>
+    <plurals name="resumen_records_cantidad_gastos">
+        <item quantity="one">En %1$d gasto anotado este año</item>
+        <item quantity="other">En %1$d gastos anotados este año</item>
+    </plurals>
+    <string name="resumen_nivel_titulo">TU NIVEL</string>
+    <string name="resumen_nivel_valor">Nivel %1$d</string>
+    <string name="resumen_nivel_faltan">Te faltan %1$d XP para el nivel %2$d</string>
+    <string name="resumen_futuro_meta_faltan">Te faltan %1$s</string>
+
+    <string name="resumen_ingresos_titulo">LO QUE ENTRÓ</string>
+    <string name="resumen_ingresos_texto">entraron en el año</string>
+    <string name="resumen_ingresos_fuente">TU FUENTE PRINCIPAL</string>
+    <string name="resumen_ingresos_de_cada_cien">DE CADA %1$s QUE ENTRARON</string>
+    <string name="resumen_ingresos_ahorraste">ahorraste %1$s</string>
+    <string name="resumen_ingresos_gastaste_mas">Este año gastaste más de lo que entró</string>
+    <string name="resumen_ingresos_gastaste_mas_texto">En %1$d, Cashi te ayuda a darle la vuelta.</string>
+    <string name="resumen_pagos_fijos_titulo">TUS PAGOS FIJOS</string>
+    <plurals name="resumen_pagos_fijos_cantidad">
+        <item quantity="one">%1$d pago fijo activo</item>
+        <item quantity="other">%1$d pagos fijos activos</item>
+    </plurals>
+    <string name="resumen_pagos_fijos_mensual">Suman %1$s al mes</string>
+    <string name="resumen_pagos_fijos_mayor">El más grande: %1$s (%2$s al mes)</string>
+
+    <string name="resumen_uso_titulo">ASÍ USASTE CASHIN</string>
+    <string name="resumen_uso_exploraste">Exploraste %1$d de %2$d secciones</string>
+    <string name="resumen_uso_anotar">Anotar gastos e ingresos</string>
+    <string name="resumen_uso_metas">Metas</string>
+    <string name="resumen_uso_desafios">Desafíos</string>
+    <string name="resumen_uso_deudas">Deudas</string>
+    <string name="resumen_uso_pagos_fijos">Pagos fijos</string>
+    <string name="resumen_uso_categorias">Categorías propias</string>
+    <string name="resumen_uso_racha">Racha y XP</string>
+    <plurals name="resumen_uso_detalle_anotar">
+        <item quantity="one">%1$d anotación</item>
+        <item quantity="other">%1$d anotaciones</item>
+    </plurals>
+    <plurals name="resumen_uso_detalle_metas">
+        <item quantity="one">%1$d meta</item>
+        <item quantity="other">%1$d metas</item>
+    </plurals>
+    <plurals name="resumen_uso_detalle_desafios">
+        <item quantity="one">%1$d reto cumplido</item>
+        <item quantity="other">%1$d retos cumplidos</item>
+    </plurals>
+    <plurals name="resumen_uso_detalle_deudas">
+        <item quantity="one">%1$d deuda anotada</item>
+        <item quantity="other">%1$d deudas anotadas</item>
+    </plurals>
+    <plurals name="resumen_uso_detalle_pagos_fijos">
+        <item quantity="one">%1$d programado</item>
+        <item quantity="other">%1$d programados</item>
+    </plurals>
+    <plurals name="resumen_uso_detalle_categorias">
+        <item quantity="one">%1$d categoría propia</item>
+        <item quantity="other">%1$d categorías propias</item>
+    </plurals>
+    <string name="resumen_uso_detalle_xp">%1$d XP</string>
+    <plurals name="resumen_uso_ingresos_fijos">
+        <item quantity="one">+ %1$d ingreso fijo</item>
+        <item quantity="other">+ %1$d ingresos fijos</item>
+    </plurals>
+    <string name="resumen_uso_pruebala">Pruébala en %1$d</string>
+    <string name="resumen_uso_pie">Cada sección es una forma más de cuidar tu plata.</string>
+
+    <string name="resumen_futuro_titulo">LO QUE VIENE EN %1$d</string>
+    <string name="resumen_futuro_gasto_mes">TU GASTO DE %1$s</string>
+    <string name="resumen_futuro_rango">Entre %1$s y %2$s</string>
+    <string name="resumen_futuro_motor">Lo calcula el mismo motor de Inicio con tus meses anteriores.</string>
+    <string name="resumen_futuro_meta">TU META: %1$s</string>
+    <string name="resumen_futuro_meta_fecha">La cumplirías en %1$s</string>
+    <plurals name="resumen_futuro_meta_extra">
+        <item quantity="one">Si ahorras %2$s más al mes, llegarías %1$d semana antes.</item>
+        <item quantity="other">Si ahorras %2$s más al mes, llegarías %1$d semanas antes.</item>
+    </plurals>
+    <string name="resumen_futuro_acompana">Cashi te acompaña en %1$d</string>
+
+    <string name="resumen_personalidad_planificador">El Planificador</string>
+    <string name="resumen_personalidad_planificador_texto">Tus pagos fijos no te toman por sorpresa: los tienes en la agenda y aun así te sobra.</string>
+    <string name="resumen_personalidad_noctambulo">El Noctámbulo</string>
+    <string name="resumen_personalidad_noctambulo_texto">Cuando todos duermen, tú cierras tus cuentas del día.</string>
+    <string name="resumen_fortaleza_noctambulo">Noctámbulo</string>
+    <plurals name="resumen_fortaleza_pagos_fijos">
+        <item quantity="one">%1$d pago fijo</item>
+        <item quantity="other">%1$d pagos fijos</item>
+    </plurals>
+    <string name="resumen_fortaleza_tasa">Ahorraste el %1$d %%</string>
+    <string name="resumen_momento_favorito_corto">Momento favorito: %1$s</string>
+    <string name="resumen_pagos_fijos_corto">Pagos fijos: %1$d</string>
 </resources>

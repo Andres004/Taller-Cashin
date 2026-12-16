@@ -13,10 +13,13 @@ import org.ucb.cashin.model.Desafio
 import org.ucb.cashin.model.EstadoDesafio
 import org.ucb.cashin.model.EstadoDeuda
 import org.ucb.cashin.model.EstadoMeta
+import org.ucb.cashin.model.EstadoPlanificado
+import org.ucb.cashin.model.Frecuencia
 import org.ucb.cashin.model.MedioPago
 import org.ucb.cashin.model.PeriodoDesafio
 import org.ucb.cashin.model.ReglaDesafio
 import org.ucb.cashin.model.Registro
+import org.ucb.cashin.model.RegistroPlanificado
 import org.ucb.cashin.model.ResumenDeuda
 import org.ucb.cashin.model.TipoAporte
 import org.ucb.cashin.model.TipoDeuda
@@ -24,6 +27,8 @@ import org.ucb.cashin.model.TipoRegistro
 import org.ucb.cashin.model.TotalesMes
 import org.ucb.cashin.util.ZONA_BOLIVIA
 import java.math.BigDecimal
+import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 
 class ResumenAnualTest {
@@ -47,6 +52,9 @@ class ResumenAnualTest {
         categoria: String = "casa",
         medio: MedioPago = MedioPago.EFECTIVO,
         tipo: TipoRegistro = TipoRegistro.GASTO,
+        hora: Int = 12,
+        minuto: Int = 0,
+        nota: String? = null,
     ) = Registro(
         id = "r${contador++}",
         usuarioId = "u",
@@ -54,7 +62,8 @@ class ResumenAnualTest {
         tipo = tipo,
         monto = BigDecimal(monto),
         medioPago = medio,
-        fechaHora = fecha.atTime(12, 0).atZone(ZONA_BOLIVIA).toInstant(),
+        fechaHora = fecha.atTime(hora, minuto).atZone(ZONA_BOLIVIA).toInstant(),
+        nota = nota,
     )
 
     /** Diez anotaciones en días separados (sin racha), en efectivo y en Vivienda. */
@@ -121,8 +130,14 @@ class ResumenAnualTest {
         assertNull(resumen.meses)
         assertNull(resumen.metas)
         assertNull(resumen.logros)
+        // Sin ingresos ni historia de meses tampoco hay "Lo que entró" ni "Lo que viene".
+        assertNull(resumen.ingresos)
+        assertNull(resumen.futuro)
         assertEquals(
-            listOf(Historia.INTRO, Historia.ANOTACIONES, Historia.CATEGORIAS, Historia.PERSONALIDAD, Historia.COMPARTIR),
+            listOf(
+                Historia.INTRO, Historia.ANOTACIONES, Historia.MOMENTO, Historia.CATEGORIAS, Historia.RECORDS,
+                Historia.USO, Historia.PERSONALIDAD, Historia.COMPARTIR,
+            ),
             resumen.historias,
         )
     }
@@ -343,5 +358,331 @@ class ResumenAnualTest {
         assertEquals("Celular", metas.metaEnCurso!!.nombre)
         assertEquals(25, metas.porcentajeEnCurso)
         assertEquals(Personalidad.CAZADOR_DE_METAS, resumen.personalidad)
+    }
+
+    // ---------------------------------------------------------------- Intro
+
+    @Test
+    fun `se unio a cashin segun el perfil o la primera anotacion del anio`() {
+        val creado = LocalDate.of(2025, 8, 3).atTime(23, 30).atZone(ZONA_BOLIVIA).toInstant()   // 4 ago en UTC
+        assertEquals(LocalDate.of(2025, 8, 3), resumir(DatosResumen(hoy = hoy, registros = diezSueltas(), creadoEn = creado)).unidoEl)
+        assertEquals(LocalDate.of(2026, 2, 1), resumir(DatosResumen(hoy = hoy, registros = diezSueltas())).unidoEl)
+    }
+
+    // ---------------------------------------------------------------- Tu momento favorito
+
+    @Test
+    fun `franjas horarias de manana tarde y noche`() {
+        assertEquals(MomentoDia.NOCHE, momentoDelDia(4))
+        assertEquals(MomentoDia.MANANA, momentoDelDia(5))
+        assertEquals(MomentoDia.MANANA, momentoDelDia(11))
+        assertEquals(MomentoDia.TARDE, momentoDelDia(12))
+        assertEquals(MomentoDia.TARDE, momentoDelDia(18))
+        assertEquals(MomentoDia.NOCHE, momentoDelDia(19))
+        assertEquals(MomentoDia.NOCHE, momentoDelDia(0))
+    }
+
+    @Test
+    fun `el momento se mide en hora de Bolivia y no en UTC`() {
+        // 02:30 UTC del 1 de marzo son las 22:30 del 28 de febrero en Bolivia (UTC−4).
+        assertEquals(MomentoDia.NOCHE, momentoDe(Instant.parse("2026-03-01T02:30:00Z")))
+        // 13:00 UTC son las 9 de la mañana en Bolivia.
+        assertEquals(MomentoDia.MANANA, momentoDe(Instant.parse("2026-03-01T13:00:00Z")))
+        // 16:00 UTC son las 12:00 en Bolivia: ya es tarde.
+        assertEquals(MomentoDia.TARDE, momentoDe(Instant.parse("2026-03-01T16:00:00Z")))
+    }
+
+    @Test
+    fun `un gasto antes de medianoche cuenta para el dia de Bolivia aunque en UTC ya sea el siguiente`() {
+        // Domingo 1 de marzo de 2026 a las 23:50 en Bolivia = lunes 03:50 UTC.
+        val domingo = LocalDate.of(2026, 3, 1)
+        assertEquals(DayOfWeek.SUNDAY, domingo.dayOfWeek)
+        val porDia = gastoPorDiaDeLaSemana(listOf(registro(domingo, "40", hora = 23, minuto = 50)))
+        assertEquals(BigDecimal("40"), porDia[6])
+        assertEquals(BigDecimal.ZERO, porDia[0])
+        assertEquals(DayOfWeek.SUNDAY, diaDeMasGasto(porDia))
+        // Y a las 00:30 de Bolivia ya es de noche del lunes.
+        val lunes = registro(domingo.plusDays(1), "5", hora = 0, minuto = 30)
+        assertEquals(MomentoDia.NOCHE, momentoDe(lunes.fechaHora))
+        assertEquals(BigDecimal("5"), gastoPorDiaDeLaSemana(listOf(lunes))[0])
+    }
+
+    @Test
+    fun `momento favorito con su porcentaje y el dia de la semana con mas gasto`() {
+        val viernes = LocalDate.of(2026, 5, 1)   // viernes
+        val registros = (0 until 6).map { registro(viernes.plusWeeks(it.toLong()), "50", hora = 21) } +
+            (0 until 4).map { registro(viernes.plusDays(1).plusWeeks(it.toLong()), "20", hora = 9) }
+        val momento = resumir(DatosResumen(hoy = hoy, registros = registros)).momento!!
+        assertEquals(MomentoDia.NOCHE, momento.momento)
+        assertEquals(60, momento.porcentaje)
+        assertEquals(7, momento.gastoPorDia.size)
+        assertEquals(DayOfWeek.FRIDAY, momento.diaMasGasto)
+        assertEquals(BigDecimal("300"), momento.montoDiaMasGasto)
+        assertEquals(BigDecimal("80"), momento.gastoPorDia[DayOfWeek.SATURDAY.value - 1])
+    }
+
+    @Test
+    fun `sin gastos no hay dia de mas gasto y si empatan gana el primero de la semana`() {
+        assertNull(diaDeMasGasto(List(7) { BigDecimal.ZERO }))
+        val empate = listOf("0", "30", "0", "30", "0", "0", "0").map { BigDecimal(it) }
+        assertEquals(DayOfWeek.TUESDAY, diaDeMasGasto(empate))
+    }
+
+    // ---------------------------------------------------------------- Récords
+
+    @Test
+    fun `records con el gasto mas grande el mas pequeno y el dia de mas gasto`() {
+        val registros = diezSueltas() + listOf(
+            registro(LocalDate.of(2026, 6, 5), "1200", "trans", nota = "  Pasaje a Santa Cruz "),
+            registro(LocalDate.of(2026, 6, 5), "100", "alim"),
+            registro(LocalDate.of(2026, 7, 1), "1250", "sueldo", tipo = TipoRegistro.INGRESO),   // un ingreso no es récord
+            registro(LocalDate.of(2026, 8, 9), "2.50", "alim", nota = "Chicle"),
+        )
+        val records = resumir(DatosResumen(hoy = hoy, registros = registros)).records!!
+        assertEquals(BigDecimal("1200"), records.mayor.monto)
+        assertEquals("Transporte", records.mayor.categoria.nombre)
+        assertEquals("Pasaje a Santa Cruz", records.mayor.nota)
+        assertEquals(LocalDate.of(2026, 6, 5), records.mayor.fecha)
+        assertEquals(BigDecimal("2.50"), records.menor!!.monto)
+        assertEquals("Chicle", records.menor!!.nota)
+        assertEquals(LocalDate.of(2026, 6, 5), records.diaMayor)
+        assertEquals(BigDecimal("1300"), records.montoDiaMayor)
+    }
+
+    @Test
+    fun `si todos los gastos cuestan lo mismo no hay gasto mas pequeno`() {
+        val records = resumir(DatosResumen(hoy = hoy, registros = diezSueltas())).records!!
+        assertNull(records.menor)
+        // Con días empatados, el más reciente.
+        assertEquals(LocalDate.of(2026, 2, 28), records.diaMayor)
+    }
+
+    // ---------------------------------------------------------------- Ingresos y pagos fijos
+
+    private fun planificado(nombre: String, monto: String, frecuencia: Frecuencia, tipo: TipoRegistro = TipoRegistro.GASTO, estado: EstadoPlanificado = EstadoPlanificado.ACTIVO) =
+        RegistroPlanificado(
+            id = nombre, usuarioId = "u", categoriaId = "casa", tipo = tipo, nombre = nombre, monto = BigDecimal(monto),
+            frecuencia = frecuencia, proximaFecha = LocalDate.of(2027, 1, 5), estado = estado,
+        )
+
+    @Test
+    fun `tasa de ahorro de cada 100 que entraron`() {
+        assertEquals(25, ahorroPorCadaCien(BigDecimal("1000"), BigDecimal("750")))
+        assertEquals(33, ahorroPorCadaCien(BigDecimal("3000"), BigDecimal("1999.99")))   // hacia abajo
+        assertEquals(0, ahorroPorCadaCien(BigDecimal("1000"), BigDecimal("1200")))       // nunca negativo
+        assertNull(ahorroPorCadaCien(BigDecimal.ZERO, BigDecimal("10")))
+    }
+
+    @Test
+    fun `ingresos del anio con su fuente principal y lo que sobro`() {
+        val registros = diezSueltas() + listOf(   // 100 de gasto
+            registro(LocalDate.of(2026, 3, 30), "300", "sueldo", tipo = TipoRegistro.INGRESO),
+            registro(LocalDate.of(2026, 4, 30), "300", "sueldo", tipo = TipoRegistro.INGRESO),
+            registro(LocalDate.of(2026, 5, 2), "200", "regalo", tipo = TipoRegistro.INGRESO),
+        )
+        val ingresos = resumir(DatosResumen(hoy = hoy, registros = registros)).ingresos!!
+        assertEquals(BigDecimal("800"), ingresos.total)
+        assertEquals("Sueldo", ingresos.fuente.nombre)
+        assertEquals(75, ingresos.fuente.porcentaje)
+        assertEquals(87, ingresos.ahorroPorCien)   // 700 de 800
+        assertFalse(ingresos.gastoMasDeLoQueEntro)
+        assertNull(ingresos.pagosFijos)
+    }
+
+    @Test
+    fun `si gasto mas de lo que entro no hay ahorro negativo`() {
+        val registros = diezSueltas() + registro(LocalDate.of(2026, 3, 30), "60", "sueldo", tipo = TipoRegistro.INGRESO)
+        val resumen = resumir(DatosResumen(hoy = hoy, registros = registros))
+        val ingresos = resumen.ingresos!!
+        assertTrue(ingresos.gastoMasDeLoQueEntro)
+        assertEquals(0, ingresos.ahorroPorCien)
+        assertFalse(resumen.fortalezas.any { it.tipo == TipoFortaleza.TASA_AHORRO })
+    }
+
+    @Test
+    fun `pagos fijos activos con lo que suman al mes y el mas grande`() {
+        val pagos = pagosFijos(
+            listOf(
+                planificado("Alquiler", "1500", Frecuencia.MENSUAL),
+                planificado("Internet", "60", Frecuencia.SEMANAL),        // 60 × 52 ÷ 12 = 260
+                planificado("Seguro", "1200", Frecuencia.ANUAL),          // 100 al mes
+                planificado("Sueldo", "4000", Frecuencia.MENSUAL, TipoRegistro.INGRESO),
+                planificado("Gimnasio", "200", Frecuencia.MENSUAL, estado = EstadoPlanificado.PAUSADO),
+                planificado("Matrícula", "900", Frecuencia.UNICA),
+            ),
+        )!!
+        assertEquals(3, pagos.cantidad)
+        assertEquals(BigDecimal("1860.00"), pagos.mensual)
+        assertEquals("Alquiler", pagos.mayorNombre)
+        assertNull(pagosFijos(listOf(planificado("Sueldo", "4000", Frecuencia.MENSUAL, TipoRegistro.INGRESO))))
+    }
+
+    // ---------------------------------------------------------------- Así usaste Cashin
+
+    @Test
+    fun `cuenta las secciones de cashin que se usaron`() {
+        val propias = categorias + Categoria(id = "mascota", usuarioId = "u", nombre = "Mascota", tipo = TipoRegistro.GASTO)
+        val uso = resumirAnio(
+            DatosResumen(
+                hoy = hoy,
+                registros = diezSueltas(),
+                categorias = propias,
+                xp = 300,
+                metas = listOf(AvanceMeta("m1", "u", "Bici", BigDecimal("800"), null, EstadoMeta.ACTIVA, BigDecimal("100"))),
+                planificados = listOf(
+                    planificado("Alquiler", "1500", Frecuencia.MENSUAL),
+                    planificado("Gimnasio", "200", Frecuencia.MENSUAL, estado = EstadoPlanificado.PAUSADO),
+                    planificado("Matrícula", "900", Frecuencia.UNICA),
+                    planificado("Sueldo", "4000", Frecuencia.MENSUAL, TipoRegistro.INGRESO),
+                    planificado("Bono", "500", Frecuencia.UNICA, TipoRegistro.INGRESO),
+                ),
+            ),
+        ).uso!!
+        assertEquals(7, uso.secciones.size)
+        assertEquals(5, uso.usadas)
+        val porSeccion = uso.secciones.associate { it.seccion to it.cantidad }
+        assertEquals(10, porSeccion[Seccion.ANOTAR])
+        assertEquals(1, porSeccion[Seccion.METAS])
+        assertEquals(0, porSeccion[Seccion.DESAFIOS])
+        assertEquals(0, porSeccion[Seccion.DEUDAS])
+        // Pagos fijos cuenta lo mismo que la tarjeta: solo gastos activos que se repiten.
+        assertEquals(1, porSeccion[Seccion.PAGOS_FIJOS])
+        assertEquals(1, uso.secciones.single { it.seccion == Seccion.PAGOS_FIJOS }.extra)   // el sueldo
+        assertEquals(1, porSeccion[Seccion.CATEGORIAS_PROPIAS])
+        assertEquals(300, porSeccion[Seccion.RACHA_XP])
+        assertTrue(uso.secciones.filter { it.seccion != Seccion.PAGOS_FIJOS }.all { it.extra == 0 })
+    }
+
+    @Test
+    fun `pagos fijos sin gastos fijos pero con ingresos fijos cuenta como usada`() {
+        val uso = resumir(
+            DatosResumen(
+                hoy = hoy,
+                registros = diezSueltas(),
+                planificados = listOf(
+                    planificado("Sueldo", "4000", Frecuencia.MENSUAL, TipoRegistro.INGRESO),
+                    planificado("Freelance", "300", Frecuencia.QUINCENAL, TipoRegistro.INGRESO),
+                ),
+            ),
+        ).uso!!
+        val pagos = uso.secciones.single { it.seccion == Seccion.PAGOS_FIJOS }
+        assertEquals(0, pagos.cantidad)
+        assertEquals(2, pagos.extra)
+        assertTrue(pagos.usada)
+    }
+
+    // ---------------------------------------------------------------- Lo que viene en 2027
+
+    @Test
+    fun `la historia 2027 se omite si el motor no tiene datos`() {
+        // Solo el mes en curso: no hay ningún mes completo para pronosticar.
+        val resumen = resumir(DatosResumen(hoy = hoy, registros = diezSueltas(), meses = listOf(mes(12, "100", "90"))))
+        assertNull(resumen.futuro)
+        assertFalse(Historia.FUTURO in resumen.historias)
+        assertNull(resumir(DatosResumen(hoy = hoy, registros = diezSueltas())).futuro)
+    }
+
+    @Test
+    fun `la historia 2027 pronostica enero con el motor y estima la meta en curso`() {
+        val meses = listOf(mes(10, "3000", "2000"), mes(11, "3000", "2000"), mes(12, "3000", "1000"))
+        val meta = AvanceMeta("m3", "u", "Celular", BigDecimal("2000"), null, EstadoMeta.ACTIVA, BigDecimal("500"))
+        val aportes = listOf(ahorro(10, "300"), ahorro(11, "300"))
+        val desglose = DesgloseGastos(listOf(DesgloseCategoria("alim", BigDecimal.ZERO, BigDecimal("400"), 2, BigDecimal("100"))))
+        val resumen = resumir(
+            DatosResumen(
+                hoy = hoy, registros = diezSueltas(), meses = meses, metas = listOf(meta),
+                aportesMetaEnCurso = aportes, desglose = desglose,
+            ),
+        )
+        val futuro = resumen.futuro!!
+        assertEquals(LocalDate.of(2027, 1, 1), futuro.mes)
+        assertTrue(futuro.pronostico.confianza != Confianza.SIN_DATOS)
+        assertTrue(futuro.pronostico.minimo <= futuro.pronostico.esperado && futuro.pronostico.esperado <= futuro.pronostico.maximo)
+        assertEquals(Historia.FUTURO, resumen.historias[resumen.historias.indexOf(Historia.PERSONALIDAD) - 1])
+
+        // 1500 que faltan a 300 por mes → 5 meses; con 100 más por mes → 4 meses: 4 semanas antes.
+        val metaFutura = futuro.meta!!
+        assertEquals("Celular", metaFutura.nombre)
+        assertEquals(LocalDate.of(2027, 5, 15), metaFutura.fecha)
+        assertEquals(BigDecimal("100"), metaFutura.ahorroExtra)
+        assertEquals(4, metaFutura.semanasAntes)
+    }
+
+    @Test
+    fun `en enero el pronostico es del mes en curso`() {
+        val eneroHoy = LocalDate.of(2027, 1, 10)
+        val meses = listOf(mes(11, "3000", "2000"), mes(12, "3000", "2500"))
+        val futuro = resumir(DatosResumen(hoy = eneroHoy, registros = diezSueltas(), meses = meses)).futuro!!
+        assertEquals(LocalDate.of(2027, 1, 1), futuro.mes)
+        assertNull(futuro.meta)
+    }
+
+    // ---------------------------------------------------------------- Personalidades nuevas
+
+    @Test
+    fun `el planificador con 3 pagos fijos y 10 por ciento de ahorro`() {
+        assertEquals(
+            Personalidad.PLANIFICADOR,
+            elegirPersonalidad(0, 3, BigDecimal.ZERO, porcentajeQr = 90, grupoTop = GrupoCategoria.COMIDA, pagosFijos = 3, tasaAhorro = 10, porcentajeNoche = 90),
+        )
+        // Con 2 pagos fijos, o con menos de 10 %, no alcanza.
+        assertEquals(
+            Personalidad.REY_DEL_QR,
+            elegirPersonalidad(0, 3, BigDecimal.ZERO, porcentajeQr = 90, grupoTop = null, pagosFijos = 2, tasaAhorro = 40),
+        )
+        assertEquals(
+            Personalidad.PRINCIPIANTE_VALIENTE,
+            elegirPersonalidad(0, 3, BigDecimal.ZERO, porcentajeQr = 0, grupoTop = null, pagosFijos = 5, tasaAhorro = 9),
+        )
+        assertEquals(
+            Personalidad.PRINCIPIANTE_VALIENTE,
+            elegirPersonalidad(0, 3, BigDecimal.ZERO, porcentajeQr = 0, grupoTop = null, pagosFijos = 5, tasaAhorro = null),
+        )
+    }
+
+    @Test
+    fun `el noctambulo con la mitad de las anotaciones de noche`() {
+        assertEquals(
+            Personalidad.NOCTAMBULO,
+            elegirPersonalidad(0, 0, BigDecimal.ZERO, porcentajeQr = 49, grupoTop = GrupoCategoria.COMIDA, porcentajeNoche = 50),
+        )
+        val registros = diezSueltas().mapIndexed { i, r ->
+            if (i < 5) r.copy(fechaHora = r.fechaHora.atZone(ZONA_BOLIVIA).withHour(22).toInstant()) else r
+        }
+        val resumen = resumir(DatosResumen(hoy = hoy, registros = registros))
+        assertEquals(Personalidad.NOCTAMBULO, resumen.personalidad)
+        assertEquals(TipoFortaleza.NOCTAMBULO, resumen.fortalezas.first().tipo)
+        assertEquals(50, resumen.fortalezas.first().cantidad)
+    }
+
+    @Test
+    fun `orden de prioridad de las personalidades`() {
+        fun elegir(metas: Int = 0, racha: Int = 0, ahorro: String = "0", pagos: Int = 0, tasa: Int? = null, qr: Int = 0, noche: Int = 0, grupo: GrupoCategoria? = null) =
+            elegirPersonalidad(metas, racha, BigDecimal(ahorro), qr, grupo, pagos, tasa, noche)
+
+        val todo = elegir(metas = 2, racha = 7, ahorro = "1", pagos = 3, tasa = 10, qr = 50, noche = 50, grupo = GrupoCategoria.DIVERSION)
+        assertEquals(Personalidad.CAZADOR_DE_METAS, todo)
+        assertEquals(Personalidad.AHORRADOR_CONSTANTE, elegir(racha = 7, ahorro = "1", pagos = 3, tasa = 10, qr = 50, noche = 50, grupo = GrupoCategoria.DIVERSION))
+        assertEquals(Personalidad.PLANIFICADOR, elegir(racha = 6, ahorro = "1", pagos = 3, tasa = 10, qr = 50, noche = 50, grupo = GrupoCategoria.DIVERSION))
+        assertEquals(Personalidad.REY_DEL_QR, elegir(pagos = 3, tasa = 9, qr = 50, noche = 50, grupo = GrupoCategoria.DIVERSION))
+        assertEquals(Personalidad.NOCTAMBULO, elegir(qr = 49, noche = 50, grupo = GrupoCategoria.DIVERSION))
+        assertEquals(Personalidad.ANTOJADIZO, elegir(noche = 49, grupo = GrupoCategoria.DIVERSION))
+        assertEquals(Personalidad.PRINCIPIANTE_VALIENTE, elegir(noche = 49, grupo = GrupoCategoria.TRANSPORTE))
+    }
+
+    @Test
+    fun `el planificador muestra primero sus pagos fijos y su ahorro`() {
+        val registros = (0 until 10).map { registro(LocalDate.of(2026, 9, 1).plusDays(it.toLong()), "10") } +   // racha de 10
+            registro(LocalDate.of(2026, 9, 30), "1000", "sueldo", tipo = TipoRegistro.INGRESO)
+        val pagos = listOf(
+            planificado("Alquiler", "1500", Frecuencia.MENSUAL),
+            planificado("Internet", "150", Frecuencia.MENSUAL),
+            planificado("Luz", "80", Frecuencia.MENSUAL),
+        )
+        val resumen = resumir(DatosResumen(hoy = hoy, registros = registros, planificados = pagos))
+        assertEquals(Personalidad.PLANIFICADOR, resumen.personalidad)
+        assertEquals(listOf(TipoFortaleza.TASA_AHORRO, TipoFortaleza.PAGOS_FIJOS, TipoFortaleza.RACHA), resumen.fortalezas.map { it.tipo })
+        assertEquals(90, resumen.fortalezas.first().cantidad)
+        assertEquals(3, resumen.ingresos!!.pagosFijos!!.cantidad)
     }
 }

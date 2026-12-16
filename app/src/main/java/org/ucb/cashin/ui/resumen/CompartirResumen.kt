@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,7 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -60,7 +59,6 @@ import org.ucb.cashin.prediccion.Historia
 import org.ucb.cashin.prediccion.ResumenAnual
 import org.ucb.cashin.ui.components.CashinBoton
 import org.ucb.cashin.ui.components.ImagenCashi
-import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.components.VarianteBoton
 import org.ucb.cashin.ui.theme.Blanco
 import org.ucb.cashin.ui.theme.CashinTheme
@@ -113,84 +111,96 @@ internal fun HistoriaCompartir(resumen: ResumenAnual, relleno: PaddingValues, on
         }
     }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(relleno)
-            .padding(horizontal = 24.dp),
-    ) {
-        Spacer(Modifier.weight(0.2f))
-        Aparece(0) {
-            Text(stringResource(R.string.resumen_comparte_tu_anio), style = estiloGigante(30.sp), color = VerdeOscuro)
-        }
-        Aparece(1) {
-            // Lo que se dibuja aquí adentro es exactamente lo que se comparte.
-            Column(
-                modifier = Modifier
-                    .drawWithContent {
-                        capa.record { this@drawWithContent.drawContent() }
-                        drawLayer(capa)
-                    }
-                    .background(Crema)
-                    .padding(8.dp),
-            ) {
-                TarjetaDelAnio(resumen)
+    HistoriaConEspacio(relleno) { e ->
+        // En pantallas bajas la tarjeta se compacta y, si ni así entra todo, el título se omite
+        // (la tarjeta y los botones ya lo dicen).
+        val chica = e.alto < ALTO_COMPACTO
+        val conTitulo = e.alto >= ALTO_SIN_TITULO
+        FondoVivo(acento = Naranja, colorMarca = VerdeOscuro, ondas = false)
+        ColumnaHistoria(
+            relleno,
+            e,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (chica) 4.dp else e.dp(10f)),
+        ) {
+            if (conTitulo) {
+                Aparece(0) {
+                    Text(stringResource(R.string.resumen_comparte_tu_anio), style = estiloTitulo(e), color = VerdeOscuro)
+                }
             }
-        }
-        Spacer(Modifier.weight(0.3f))
-        Aparece(2) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                CashinBoton(
-                    texto = stringResource(R.string.resumen_compartir),
-                    icono = Icons.Outlined.Share,
-                    cargando = ocupado,
-                    onClick = {
-                        conImagen { imagen ->
-                            val uri = imagenEnCache(contexto, imagen, resumen.anio)
-                            if (!abrirMenuCompartir(contexto, uri, textoEnvio, tituloMenu)) aviso = R.string.resumen_imagen_error
+            // La tarjeta crece hasta llenar todo el espacio entre el título y los botones.
+            Aparece(1, modifier = Modifier.weight(1f)) {
+                // Lo que se dibuja aquí adentro es exactamente lo que se comparte.
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawWithContent {
+                            capa.record { this@drawWithContent.drawContent() }
+                            drawLayer(capa)
                         }
-                    },
-                )
-                // Guardar en la galería sin pedir permisos solo se puede desde Android 10.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        .background(Crema)
+                        .padding(8.dp),
+                ) {
+                    TarjetaDelAnio(resumen, compacta = chica, llenar = true)
+                }
+            }
+            Aparece(2) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     CashinBoton(
-                        texto = stringResource(R.string.resumen_guardar_imagen),
-                        icono = Icons.Outlined.Download,
-                        variante = VarianteBoton.SECUNDARIO,
-                        habilitado = !ocupado,
+                        texto = stringResource(R.string.resumen_compartir),
+                        icono = Icons.Outlined.Share,
+                        cargando = ocupado,
                         onClick = {
                             conImagen { imagen ->
-                                guardarEnGaleria(contexto, imagen, resumen.anio)
-                                aviso = R.string.resumen_imagen_guardada
+                                val uri = imagenEnCache(contexto, imagen, resumen.anio)
+                                if (!abrirMenuCompartir(contexto, uri, textoEnvio, tituloMenu)) aviso = R.string.resumen_imagen_error
                             }
                         },
                     )
-                }
-                CashinBoton(
-                    texto = stringResource(R.string.resumen_ver_de_nuevo),
-                    variante = VarianteBoton.TEXTO,
-                    onClick = onVerDeNuevo,
-                )
-                aviso?.let {
-                    Text(
-                        text = stringResource(it),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = GrisTexto,
-                        textAlign = TextAlign.Center,
+                    // Guardar en la galería sin pedir permisos solo se puede desde Android 10.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        CashinBoton(
+                            texto = stringResource(R.string.resumen_guardar_imagen),
+                            icono = Icons.Outlined.Download,
+                            variante = VarianteBoton.SECUNDARIO,
+                            habilitado = !ocupado,
+                            onClick = {
+                                conImagen { imagen ->
+                                    guardarEnGaleria(contexto, imagen, resumen.anio)
+                                    aviso = R.string.resumen_imagen_guardada
+                                }
+                            },
+                        )
+                    }
+                    CashinBoton(
+                        texto = stringResource(R.string.resumen_ver_de_nuevo),
+                        variante = VarianteBoton.TEXTO,
+                        onClick = onVerDeNuevo,
                     )
+                    aviso?.let {
+                        Text(
+                            text = stringResource(it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GrisTexto,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
     }
 }
 
+/** Con menos alto que esto, la tarjeta se compacta. */
+private val ALTO_COMPACTO = 700.dp
+
+/** Con menos alto que esto, ni compacta entra con el título. */
+private val ALTO_SIN_TITULO = 590.dp
+
 /** La tarjeta que se comparte: logo, personalidad, 4 números y el top del año. */
 @Composable
-internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier) {
-    TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = 18.dp, modifier = modifier) {
+internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier, compacta: Boolean = false, llenar: Boolean = false) {
+    TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = if (compacta) 14.dp else 18.dp, modifier = modifier, llenar = llenar) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LogoCashin(34.dp)
             Column(modifier = Modifier.padding(start = 10.dp)) {
@@ -200,21 +210,42 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
+        if (llenar) {
+            // La tarjeta se estira hasta los botones: ese alto lo ocupa Cashi, debajo del nombre y a todo el ancho,
+            // así la tarjeta nunca queda con un hueco vacío por dentro.
+            Column(modifier = Modifier.padding(top = 8.dp).weight(1f).fillMaxWidth()) {
                 Text(stringResource(R.string.resumen_soy), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
-                Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(24.sp), color = Blanco)
+                Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 22.sp else 28.sp), color = Blanco)
+                CashiConHalo(
+                    resumen.personalidad.poseCashi(),
+                    colorHalo = NaranjaClaro,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
             }
-            ImagenCashi(RecursoCashi.COOL, contentDescription = null, modifier = Modifier.size(84.dp))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.resumen_soy), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                    Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 22.sp else 28.sp), color = Blanco)
+                }
+                ImagenCashi(resumen.personalidad.poseCashi(), contentDescription = null, modifier = Modifier.size(if (compacta) 60.dp else 84.dp))
+            }
         }
         val datos = datosDeLaTarjeta(resumen)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (compacta) 6.dp else 8.dp), modifier = Modifier.padding(top = if (compacta) 6.dp else 10.dp)) {
             datos.chunked(2).forEach { fila ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     fila.forEach { (valor, etiqueta) ->
                         Surface(shape = RoundedCornerShape(14.dp), color = Blanco.copy(alpha = 0.08f), modifier = Modifier.weight(1f)) {
-                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                                Text(valor, style = MaterialTheme.typography.titleLarge, color = Blanco, maxLines = 1)
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = if (compacta) 4.dp else 10.dp)) {
+                                Text(
+                                    text = valor,
+                                    style = if (compacta) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                                    color = Blanco,
+                                    maxLines = 1,
+                                )
                                 Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = Blanco.copy(alpha = 0.7f), maxLines = 1)
                             }
                         }
@@ -232,9 +263,20 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
                     color = Negro,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = if (compacta) 6.dp else 8.dp),
                 )
             }
+        }
+        textoHabitos(resumen)?.let { habitos ->
+            Text(
+                text = habitos,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = NaranjaClaro,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         Text(
             text = stringResource(R.string.resumen_pie_compartir),
@@ -273,6 +315,16 @@ private fun textoFranja(resumen: ResumenAnual): String? {
     val partes = listOfNotNull(
         resumen.categorias?.top?.nombre?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.resumen_top, it) },
         resumen.meses?.mejor?.let { stringResource(R.string.resumen_mejor_mes_corto, Formato.nombreMes(it.mes)) },
+    )
+    return partes.takeIf { it.isNotEmpty() }?.joinToString(stringResource(R.string.resumen_separador))
+}
+
+/** "Momento favorito: noche · Pagos fijos: 3", solo con lo que haya. */
+@Composable
+private fun textoHabitos(resumen: ResumenAnual): String? {
+    val partes = listOfNotNull(
+        resumen.momento?.let { stringResource(R.string.resumen_momento_favorito_corto, stringResource(it.momento.nombre()).lowercase()) },
+        resumen.ingresos?.pagosFijos?.let { stringResource(R.string.resumen_pagos_fijos_corto, it.cantidad) },
     )
     return partes.takeIf { it.isNotEmpty() }?.joinToString(stringResource(R.string.resumen_separador))
 }
@@ -337,8 +389,8 @@ private fun abrirMenuCompartir(contexto: Context, uri: Uri, texto: String, titul
 
 // ================================================================== Vistas previas
 
-@Preview(name = "9 · Compartir", widthDp = 390, heightDp = 844)
+@VistasHistoria
 @Composable
 private fun CompartirPreview() = CashinTheme {
-    MarcoHistoria(Historia.COMPARTIR, 2026, 9, 8, { 1f }, onCerrar = {}) { HistoriaCompartir(resumenDeEjemplo, it, onVerDeNuevo = {}) }
+    MarcoHistoria(Historia.COMPARTIR, 2026, 14, 13, { 1f }, onCerrar = {}) { HistoriaCompartir(resumenDeEjemplo, it, onVerDeNuevo = {}) }
 }
