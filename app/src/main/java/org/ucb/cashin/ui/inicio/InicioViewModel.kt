@@ -31,6 +31,9 @@ import org.ucb.cashin.prediccion.Pronostico
 import org.ucb.cashin.prediccion.construirSerie
 import org.ucb.cashin.prediccion.consejoDelDia
 import org.ucb.cashin.prediccion.consejosDisponibles
+import org.ucb.cashin.prediccion.anioDelResumen
+import org.ucb.cashin.prediccion.anotacionesDelAnio
+import org.ucb.cashin.prediccion.mostrarEntradaResumen
 import org.ucb.cashin.prediccion.elegirConsejo
 import org.ucb.cashin.prediccion.elegirMetaPrincipal
 import org.ucb.cashin.prediccion.pronosticarProximoMes
@@ -81,6 +84,8 @@ data class InicioUiState(
     val subioANivel: Int? = null,
     /** XP ganados desde la última vez que se vio Inicio, para la celebración. */
     val xpGanado: Int? = null,
+    /** "Tu 2026 con Cashin": el año del resumen si hoy toca mostrar su tarjeta; null si no. */
+    val resumenAnual: Int? = null,
     val cargando: Boolean = true,
     val error: ErrorApp? = null,
 ) {
@@ -187,6 +192,8 @@ class InicioViewModel(
             }
 
             val racha = perfil.rachaVigente(hoy)
+            // En diciembre (y hasta el 15 de enero), con al menos 10 anotaciones en el año.
+            val anioResumen = anioDelResumen(hoy).takeIf { mostrarEntradaResumen(hoy, anotacionesDelAnio(historial, it)) }
             recordatorio?.conocer(perfil.ultimoRegistro, perfil.rachaActual)
             val anotoHoy = perfil.anotoHoy(hoy)
             val consejo = consejoDelDia(
@@ -258,6 +265,7 @@ class InicioViewModel(
                     },
                     subioANivel = subioANivel,
                     xpGanado = xpGanado,
+                    resumenAnual = anioResumen,
                     cargando = false,
                     error = null,
                 )

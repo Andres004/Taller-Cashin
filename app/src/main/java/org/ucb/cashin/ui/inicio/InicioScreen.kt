@@ -83,6 +83,7 @@ import org.ucb.cashin.ui.desafios.ResultadoDesafioDialogo
 import org.ucb.cashin.ui.metas.alcanzada
 import org.ucb.cashin.ui.metas.faltante
 import org.ucb.cashin.ui.metas.porcentaje
+import org.ucb.cashin.ui.resumen.TarjetaResumenAnual
 import org.ucb.cashin.ui.theme.CashinColores
 import org.ucb.cashin.ui.theme.CashinTheme
 import org.ucb.cashin.ui.theme.Espacio
@@ -106,6 +107,7 @@ fun InicioScreen(
     onNuevaMeta: () -> Unit,
     onAbrirRacha: () -> Unit = {},
     onAbrirSimulador: () -> Unit = {},
+    onAbrirResumenAnual: () -> Unit = {},
     viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory),
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
@@ -124,6 +126,7 @@ fun InicioScreen(
         },
         onAbrirRacha = onAbrirRacha,
         onAbrirSimulador = onAbrirSimulador,
+        onAbrirResumenAnual = onAbrirResumenAnual,
     )
 
     // HU-23: si al abrir Inicio se cerró un desafío, se muestra la animación (cumplido o fallido).
@@ -149,6 +152,7 @@ fun InicioContenido(
     onAbrirDesafios: () -> Unit,
     onAbrirRacha: () -> Unit = {},
     onAbrirSimulador: () -> Unit = {},
+    onAbrirResumenAnual: () -> Unit = {},
 ) {
     when {
         estado.cargando -> EstadoCargando()
@@ -171,6 +175,9 @@ fun InicioContenido(
             ) {
                 Encabezado(estado, onAbrirRacha)
                 if (estado.hayDesafiosNuevos) AvisoDesafiosNuevos(onAbrirDesafios)
+                estado.resumenAnual?.let { anio ->
+                    TarjetaResumenAnual(anio = anio, enEnero = anio < Formato.hoy().year, onClick = onAbrirResumenAnual)
+                }
                 MensajeDeCashi(estado)
                 if (estado.metasDisponibles) {
                     val meta = estado.metaPrincipal

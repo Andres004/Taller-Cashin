@@ -70,4 +70,6 @@ object Rutas {
     @Serializable data object Simulador
     /** Anotar el gasto de una compra simulada: con flecha para volver al simulador. */
     @Serializable data object AnotarCompra
+    /** "Tu 2026 con Cashin": el resumen del año en historias, a pantalla completa (desde Inicio y Perfil). */
+    @Serializable data object ResumenAnual
 }

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.GridView
@@ -57,6 +58,7 @@ import org.ucb.cashin.R
 import org.ucb.cashin.model.EstadisticasPerfil
 import org.ucb.cashin.model.Perfil
 import org.ucb.cashin.prediccion.AjusteRecordatorio
+import org.ucb.cashin.prediccion.anioDelResumen
 import org.ucb.cashin.ui.components.BarraProgreso
 import org.ucb.cashin.ui.components.CashinBoton
 import org.ucb.cashin.ui.components.CashinTopBar
@@ -71,7 +73,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /** Opciones del menú del Perfil. Cada una abre la pantalla de su módulo. */
-enum class OpcionPerfil { MIS_CATEGORIAS, PLANIFICADOS, DEUDAS, DESAFIOS, REPORTES, SIMULADOR, RECORDATORIO }
+enum class OpcionPerfil { MIS_CATEGORIAS, PLANIFICADOS, DEUDAS, DESAFIOS, REPORTES, SIMULADOR, RESUMEN_ANUAL, RECORDATORIO }
 
 /**
  * HU-05: perfil con avatar, nombre, correo, nivel, racha y "Tus números". El lápiz abre
@@ -400,7 +402,8 @@ private fun FilaMenu(opcion: OpcionPerfil, detalle: String?, onClick: () -> Unit
     ) {
         Icon(imageVector = opcion.icono(), contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(opcion.etiqueta()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
+            // "Tu 2026 con Cashin" lleva el año del resumen; las demás etiquetas no usan el argumento.
+            Text(stringResource(opcion.etiqueta(), anioDelResumen(Formato.hoy())), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
             if (detalle != null) {
                 Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -417,6 +420,7 @@ private fun OpcionPerfil.etiqueta(): Int = when (this) {
     OpcionPerfil.DESAFIOS -> R.string.perfil_desafios
     OpcionPerfil.REPORTES -> R.string.perfil_reportes
     OpcionPerfil.SIMULADOR -> R.string.perfil_simulador
+    OpcionPerfil.RESUMEN_ANUAL -> R.string.perfil_resumen_anual
     OpcionPerfil.RECORDATORIO -> R.string.perfil_recordatorio
 }
 
@@ -427,6 +431,7 @@ private fun OpcionPerfil.icono(): ImageVector = when (this) {
     OpcionPerfil.DESAFIOS -> Icons.Outlined.EmojiEvents
     OpcionPerfil.REPORTES -> Icons.Outlined.PieChart
     OpcionPerfil.SIMULADOR -> Icons.Outlined.Calculate
+    OpcionPerfil.RESUMEN_ANUAL -> Icons.Outlined.Celebration
     OpcionPerfil.RECORDATORIO -> Icons.Outlined.NotificationsNone
 }
 

@@ -76,6 +76,7 @@ import org.ucb.cashin.ui.planificados.NuevoPlanificadoScreen
 import org.ucb.cashin.ui.planificados.PlanificadosScreen
 import org.ucb.cashin.ui.registros.AnotarScreen
 import org.ucb.cashin.ui.registros.HistorialScreen
+import org.ucb.cashin.ui.resumen.ResumenAnualScreen
 import org.ucb.cashin.ui.simulador.SimuladorScreen
 import kotlin.reflect.KClass
 
@@ -147,11 +148,14 @@ fun PrincipalNavHost() {
         nav.navigate(Rutas.EditarRegistro(registroId))
     }
 
+    // "Tu 2026 con Cashin" se ve a pantalla completa: sin barra inferior y de borde a borde.
+    val pantallaCompleta = destino?.hasRoute(Rutas.ResumenAnual::class) == true
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            if (!pantallaCompleta) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 Pestana.entries.forEach { pestana ->
                     val seleccionada = destino?.hierarchy?.any { it.hasRoute(pestana.clase) } == true
                     if (pestana == Pestana.ANOTAR) {
@@ -178,7 +182,7 @@ fun PrincipalNavHost() {
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
+        Box(modifier = if (pantallaCompleta) Modifier else Modifier.padding(padding)) {
             NavHost(
                 navController = nav,
                 startDestination = Rutas.Inicio,
@@ -190,6 +194,7 @@ fun PrincipalNavHost() {
                         onNuevaMeta = { nav.navigate(Rutas.NuevaMeta) },
                         onAbrirRacha = { nav.navigate(Rutas.Racha) },
                         onAbrirSimulador = { nav.navigate(Rutas.Simulador) },
+                        onAbrirResumenAnual = { nav.navigate(Rutas.ResumenAnual) },
                     )
                 }
 
@@ -394,6 +399,10 @@ fun PrincipalNavHost() {
                         onCrearMeta = { nav.navigate(Rutas.NuevaMeta) },
                     )
                 }
+                composable<Rutas.ResumenAnual> {
+                    // Solo cierra el resumen, aunque se toque la X y se deslice a la vez.
+                    ResumenAnualScreen(onCerrar = { nav.popBackStack<Rutas.ResumenAnual>(inclusive = true) })
+                }
                 composable<Rutas.AnotarCompra> {
                     AnotarScreen(
                         onAtras = { nav.popBackStack() },
@@ -436,6 +445,7 @@ private fun rutaDe(opcion: OpcionPerfil): Any = when (opcion) {
     OpcionPerfil.REPORTES -> Rutas.Reportes
     OpcionPerfil.RECORDATORIO -> Rutas.Recordatorio
     OpcionPerfil.SIMULADOR -> Rutas.Simulador
+    OpcionPerfil.RESUMEN_ANUAL -> Rutas.ResumenAnual
 }
 
 /**
