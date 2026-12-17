@@ -288,12 +288,13 @@ private fun textoPromedio(promedio: BigDecimal): String {
 @Composable
 private fun DatoEnTarjeta(valor: String, texto: String, e: Espacio, extra: String? = null) {
     TarjetaClara(relleno = e.dp(14f)) {
-        Text(
-            text = valor,
-            style = MaterialTheme.typography.headlineMedium.copy(fontSize = e.sp(30f), lineHeight = e.sp(36f)),
-            fontWeight = FontWeight.ExtraBold,
+        // El número entero siempre: si no entra en el ancho de la tarjeta, achica su letra (nunca se corta).
+        TextoQueEntra(
+            texto = valor,
+            textoFinal = valor,
+            estilo = MaterialTheme.typography.headlineMedium.copy(fontSize = e.sp(30f), fontWeight = FontWeight.ExtraBold),
             color = VerdeOscuro,
-            maxLines = 1,
+            modifier = Modifier.fillMaxWidth(),
         )
         Text(texto, style = MaterialTheme.typography.bodySmall, color = GrisTexto)
         extra?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = GrisTexto) }
