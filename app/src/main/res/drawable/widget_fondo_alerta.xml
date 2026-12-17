@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tarjeta del widget cuando la racha está en riesgo: borde naranja (borde de 2 dp y relieve de 5 dp abajo). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/naranja" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/crema_tarjeta" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</layer-list>

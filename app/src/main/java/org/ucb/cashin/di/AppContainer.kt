@@ -25,6 +25,7 @@ import org.ucb.cashin.data.RenovadorDesafios
 import org.ucb.cashin.data.ReporteRepository
 import org.ucb.cashin.data.ResumenRepository
 import org.ucb.cashin.notificaciones.RecordatorioLocal
+import org.ucb.cashin.widget.AlmacenWidget
 
 /**
  * Crea una sola vez la conexión con Supabase y los repositorios que usa toda la app.
@@ -74,6 +75,9 @@ class AppContainer(private val recursos: Resources, contexto: Context) {
     val deudaRepository: DeudaRepository by lazy { DeudaRepository(supabase) }
     val recordatorio: RecordatorioLocal = RecordatorioLocal(contexto.applicationContext)
     val preferenciasCuenta: PreferenciasCuenta = PreferenciasCuenta(contexto.applicationContext)
+
+    // Anotar rápido: lo que muestra el widget de la pantalla de inicio.
+    val almacenWidget: AlmacenWidget = AlmacenWidget(contexto.applicationContext)
 
     /** HU-22: asigna solos los desafíos de la semana y del mes (una vez por periodo). */
     val renovadorDesafios: RenovadorDesafios by lazy {

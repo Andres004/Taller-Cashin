@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atajos al mantener presionado el ícono de Cashin: abren la hoja de anotar rápido. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/atajo_gasto"
+        android:shortcutId="anotar_gasto"
+        android:shortcutLongLabel="@string/atajo_gasto_largo"
+        android:shortcutShortLabel="@string/atajo_gasto">
+        <intent
+            android:action="org.ucb.cashin.ANOTAR_GASTO"
+            android:targetClass="org.ucb.cashin.rapido.AnotarRapidoActivity"
+            android:targetPackage="org.ucb.cashin">
+            <extra
+                android:name="org.ucb.cashin.extra.TIPO"
+                android:value="GASTO" />
+            <extra
+                android:name="org.ucb.cashin.extra.VOZ"
+                android:value="false" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/atajo_ingreso"
+        android:shortcutId="anotar_ingreso"
+        android:shortcutLongLabel="@string/atajo_ingreso_largo"
+        android:shortcutShortLabel="@string/atajo_ingreso">
+        <intent
+            android:action="org.ucb.cashin.ANOTAR_INGRESO"
+            android:targetClass="org.ucb.cashin.rapido.AnotarRapidoActivity"
+            android:targetPackage="org.ucb.cashin">
+            <extra
+                android:name="org.ucb.cashin.extra.TIPO"
+                android:value="INGRESO" />
+            <extra
+                android:name="org.ucb.cashin.extra.VOZ"
+                android:value="false" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/atajo_voz"
+        android:shortcutId="anotar_voz"
+        android:shortcutLongLabel="@string/atajo_voz_largo"
+        android:shortcutShortLabel="@string/atajo_voz">
+        <intent
+            android:action="org.ucb.cashin.ANOTAR_GASTO_VOZ"
+            android:targetClass="org.ucb.cashin.rapido.AnotarRapidoActivity"
+            android:targetPackage="org.ucb.cashin">
+            <extra
+                android:name="org.ucb.cashin.extra.TIPO"
+                android:value="GASTO" />
+            <extra
+                android:name="org.ucb.cashin.extra.VOZ"
+                android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

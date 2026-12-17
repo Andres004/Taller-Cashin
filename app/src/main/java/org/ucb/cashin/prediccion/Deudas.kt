@@ -11,6 +11,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
+
 /*
  * Deudas (HU-25, HU-26): una deuda es una historia de movimientos con una persona.
  * Inicio + aumentos − abonos = lo que falta. Las mismas reglas las revisa la base de datos
