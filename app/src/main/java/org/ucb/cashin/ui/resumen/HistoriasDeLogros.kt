@@ -110,11 +110,13 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
         val tamanoCashi = e.dp(120f)
         // Zonas: títulos arriba, el trofeo, el sendero que baja casi hasta la tarjeta y la tarjeta al pie.
         // Debajo de la etiqueta y del título (estilo compartido, hasta 2 líneas): ahí va el trofeo, sin tocarlos.
-        val altoTitulos = with(LocalDensity.current) { EstiloEtiqueta.lineHeight.toDp() + estiloTitulo(e).lineHeight.toDp() * 2 }
+        val altoEtiqueta = estiloEtiqueta().lineHeight
+        val altoTitulos = with(LocalDensity.current) { altoEtiqueta.toDp() + estiloTitulo(e).lineHeight.toDp() * 2 }
         val yTrofeo = arriba + altoTitulos + e.dp(14f) + tamanoTrofeo / 2
-        val altoTarjeta = if (conMetaEnCurso) e.dp(128f) else e.dp(86f)
+        // El alto de la tarjeta de abajo con sus textos (más grandes): Cashi camina por encima, sin tocarla.
+        val altoTarjeta = if (conMetaEnCurso) e.dp(170f) else e.dp(112f)
         val yInicio = maxHeight - abajo - altoTarjeta - tamanoCashi * 0.3f
-        val puntos = puntosDelCamino(datos.pasos.size, ancho, yTrofeo, yInicio, separacionTrofeo = tamanoTrofeo * 0.5f + e.dp(46f))
+        val puntos = puntosDelCamino(datos.pasos.size, ancho, yTrofeo, yInicio, separacionTrofeo = tamanoTrofeo * 0.5f + SEPARACION_TROFEO_ETIQUETA * e.escala)
         val hasta = if (logro) puntos.lastIndex else puntos.lastIndex - 1
 
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -131,7 +133,7 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
             if (logro) RecursoCashi.CAMINO else RecursoCashi.METAS_VACIO,
             contentDescription = null,
             modifier = Modifier
-                .offset(xInicio - tamanoCashi / 2, yPie - tamanoCashi * 0.8f)
+                .offset(xInicio - tamanoCashi / 2, yPie - tamanoCashi * 0.9f)
                 .size(tamanoCashi),
         )
 
@@ -176,7 +178,7 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
                 .fillMaxWidth()
                 .padding(top = arriba, start = e.margen, end = e.margen),
         ) {
-            Aparece(0) { Text(stringResource(R.string.resumen_camino_titulo), style = EstiloEtiqueta, color = VerdeOscuro) }
+            Aparece(0) { EtiquetaHistoria(stringResource(R.string.resumen_camino_titulo), VerdeOscuro) }
             Aparece(1) {
                 Text(
                     text = stringResource(if (logro) R.string.resumen_camino_llegaste else R.string.resumen_camino_va_asi),
@@ -210,7 +212,7 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
                     Surface(shape = RoundedCornerShape(50), color = VerdeMedio, modifier = Modifier.padding(top = 6.dp)) {
                         Text(
                             text = stringResource(R.string.resumen_nombre_monto, meta.nombre, Formato.montoRedondo(meta.montoObjetivo, moneda)),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = estiloApoyo(),
                             fontWeight = FontWeight.Bold,
                             color = Blanco,
                             maxLines = 1,
@@ -247,7 +249,7 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
                     }
                     Text(
                         text = textoAhorroDelAnio(datos, moneda),
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = e.sp(15f), lineHeight = e.sp(21f)),
+                        style = estiloComplemento(),
                         fontWeight = FontWeight.Bold,
                         color = VerdeOscuro,
                         modifier = Modifier.weight(1f),
@@ -257,7 +259,7 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
                     Row(modifier = Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.resumen_meta_en_curso, meta.nombre),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = estiloApoyo(),
                             color = GrisTexto,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -265,7 +267,7 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
                         )
                         Text(
                             text = stringResource(R.string.resumen_porcentaje, datos.porcentajeEnCurso),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = estiloApoyo(),
                             fontWeight = FontWeight.Bold,
                             color = VerdeOscuro,
                         )
@@ -276,6 +278,12 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
         }
     }
 }
+
+/**
+ * Lo que hay entre la parte de abajo del trofeo y la última moneda: deja lugar a la píldora con el nombre de la meta
+ * y a la etiqueta del último mes, sin que se rocen.
+ */
+private val SEPARACION_TROFEO_ETIQUETA = 92.dp
 
 /**
  * Del pie (Cashi) al trofeo: zigzag de izquierda a derecha, en dp. Las monedas quedan debajo
@@ -309,7 +317,7 @@ private fun EtiquetaCamino(texto: String, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = texto,
-            style = MaterialTheme.typography.labelSmall,
+            style = estiloApoyo(),
             fontWeight = FontWeight.Bold,
             color = VerdeOscuro,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -346,20 +354,19 @@ internal fun HistoriaLogrosDelAnio(
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(12f))) {
             if (datos.desafiosCumplidos > 0) {
                 val cumplidos = rememberConteo(datos.desafiosCumplidos)
-                // Arriba: la etiqueta pegada al número gigante, y Cashi con el trofeo. La fila se queda con el alto
-                // que sobra; el número crece hasta llenarlo (por alto y ancho) y nada se monta sobre lo de abajo.
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.Bottom, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        Aparece(0) { Text(stringResource(R.string.resumen_retos_cumplidos), style = EstiloEtiqueta, color = Negro) }
-                        Aparece(1) {
-                            TextoQueEntra(
-                                texto = cumplidos.toString(),
-                                textoFinal = datos.desafiosCumplidos.toString(),
-                                estilo = estiloGigante(e.sp(220f)),
-                                color = Negro,
-                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                            )
-                        }
+                Aparece(0) { EtiquetaHistoria(stringResource(R.string.resumen_retos_cumplidos), Negro) }
+                // Debajo: el número gigante y Cashi con el trofeo. La fila se queda con el alto que sobra y el número
+                // crece hasta llenar su mitad (por alto y ancho), así no queda vacío a su lado.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Aparece(1, modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        TextoQueEntra(
+                            texto = cumplidos.toString(),
+                            textoFinal = datos.desafiosCumplidos.toString(),
+                            estilo = estiloGigante(e.sp(260f)),
+                            color = Negro,
+                            alineacion = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                     Aparece(2, modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         CashiConHalo(RecursoCashi.DESAFIO_CUMPLIDO, colorHalo = Blanco, maximo = e.cashi(0.42f), modifier = Modifier.fillMaxSize())
@@ -378,7 +385,7 @@ internal fun HistoriaLogrosDelAnio(
                             Surface(shape = RoundedCornerShape(50), color = Negro, modifier = Modifier.padding(start = 10.dp)) {
                                 Text(
                                     text = stringResource(R.string.resumen_xp_pildora, rememberConteo(datos.xpDesafios, retardoMs = 600)),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+                                    style = estiloComplemento(),
                                     fontWeight = FontWeight.Bold,
                                     color = Blanco,
                                     maxLines = 1,
@@ -392,7 +399,7 @@ internal fun HistoriaLogrosDelAnio(
                     // Tarjeta compacta: los retos van juntos, uno debajo del otro.
                     Aparece(4) {
                         TarjetaClara(relleno = e.dp(14f)) {
-                            Text(stringResource(R.string.resumen_tus_favoritos), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = GrisTexto)
+                            Text(stringResource(R.string.resumen_tus_favoritos), style = estiloEtiquetaTarjeta(), color = GrisTexto)
                             Column(verticalArrangement = Arrangement.spacedBy(e.dp(6f)), modifier = Modifier.padding(top = 6.dp)) {
                                 datos.titulos.forEach { titulo ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -406,7 +413,7 @@ internal fun HistoriaLogrosDelAnio(
                                         }
                                         Text(
                                             text = titulo,
-                                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = e.sp(16f)),
+                                            style = estiloComplemento(),
                                             fontWeight = FontWeight.Medium,
                                             color = VerdeOscuro,
                                             maxLines = 1,
@@ -429,7 +436,7 @@ internal fun HistoriaLogrosDelAnio(
                     TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = e.dp(16f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.resumen_cuentas_claras), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                                Text(stringResource(R.string.resumen_cuentas_claras), style = estiloEtiquetaTarjeta(), color = NaranjaClaro)
                                 Text(
                                     text = pluralStringResource(R.plurals.resumen_saldaste, datos.deudasSaldadas, datos.deudasSaldadas),
                                     style = MaterialTheme.typography.titleLarge.copy(fontSize = e.sp(20f), lineHeight = e.sp(27f)),
@@ -442,7 +449,7 @@ internal fun HistoriaLogrosDelAnio(
                                             quien,
                                             anio + 1,
                                         ),
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = estiloComplemento(),
                                         color = Blanco.copy(alpha = 0.88f),
                                     )
                                 }
@@ -480,7 +487,7 @@ private fun altoConNivel(datos: HistoriaLogros, e: Espacio): Dp {
 private fun TarjetaNivel(nivel: NivelCuenta, e: Espacio) {
     val llenar = rememberAvanceEntrada(retardoMs = 700, duracionMs = 900)
     TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = e.dp(16f)) {
-        Text(stringResource(R.string.resumen_nivel_titulo), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+        Text(stringResource(R.string.resumen_nivel_titulo), style = estiloEtiquetaTarjeta(), color = NaranjaClaro)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = stringResource(R.string.resumen_nivel_valor, nivel.nivel),
@@ -490,7 +497,7 @@ private fun TarjetaNivel(nivel: NivelCuenta, e: Espacio) {
             )
             Text(
                 text = stringResource(R.string.resumen_xp, nivel.xp),
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(18f)),
+                style = estiloComplemento(),
                 fontWeight = FontWeight.Bold,
                 color = NaranjaClaro,
             )
@@ -498,7 +505,7 @@ private fun TarjetaNivel(nivel: NivelCuenta, e: Espacio) {
         BarraProgreso(progreso = nivel.progreso * llenar, color = Naranja, modifier = Modifier.padding(top = 8.dp))
         Text(
             text = stringResource(R.string.resumen_nivel_faltan, nivel.xpFaltante, nivel.siguiente),
-            style = MaterialTheme.typography.bodyMedium,
+            style = estiloApoyo(),
             color = Blanco.copy(alpha = 0.88f),
             modifier = Modifier.padding(top = 6.dp),
         )
@@ -517,7 +524,7 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues,
         FondoVivo(acento = Naranja, colorMarca = Blanco, marca = resumen.anio.toString(), alturaMarca = 0.34f, destellos = NaranjaClaro)
         ColumnaHistoria(relleno, e, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(e.dp(8f))) {
             Aparece(0) {
-                Text(stringResource(R.string.resumen_personalidad_es), style = EstiloEtiqueta, color = NaranjaClaro, textAlign = TextAlign.Center)
+                EtiquetaHistoria(stringResource(R.string.resumen_personalidad_es), NaranjaClaro)
             }
             // Centro: Cashi enorme en su medalla dorada, con todo el alto que sobra.
             Aparece(1, modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -535,7 +542,7 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues,
             Aparece(3) {
                 Text(
                     text = stringResource(resumen.personalidad.descripcion()),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = e.sp(16f), lineHeight = e.sp(23f)),
+                    style = estiloComplemento(),
                     color = Blanco.copy(alpha = 0.88f),
                     textAlign = TextAlign.Center,
                 )
@@ -554,7 +561,7 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues,
             Aparece(5) {
                 Text(
                     text = stringResource(R.string.resumen_eligio_cashi),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = estiloApoyo(),
                     color = Blanco.copy(alpha = 0.75f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = e.dp(4f)),
@@ -589,7 +596,8 @@ private fun CashiEnMedalla(pose: RecursoCashi, maximo: Dp, modifier: Modifier = 
                     )
                 }
             }
-            ImagenCashi(pose, contentDescription = null, modifier = Modifier.size(tamano * 0.72f))
+            // Cashi entra completo dentro del círculo (un cuadrado inscrito en él mide ~0,6 del lado).
+            ImagenCashi(pose, contentDescription = null, modifier = Modifier.size(tamano * 0.6f))
             val alfa = if (enVistaPrevia) 1f else brillo
             listOf(
                 Triple(Alignment.TopStart, 0.1f, 0f),
@@ -620,7 +628,7 @@ private fun PildoraFortaleza(fortaleza: Fortaleza, moneda: String, e: Espacio) {
     ) {
         Text(
             text = textoFortaleza(fortaleza, moneda),
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = e.sp(15f)),
+            style = estiloComplemento(),
             fontWeight = FontWeight.Bold,
             color = Blanco,
             modifier = Modifier.padding(horizontal = e.dp(16f), vertical = e.dp(9f)),

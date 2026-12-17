@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -189,13 +190,77 @@ private fun TextStyle.ajustado(tamano: TextUnit) = copy(
     platformStyle = SinRellenoDeFuente,
 )
 
-internal val EstiloEtiqueta = TextStyle(
-    fontFamily = Poppins,
-    fontWeight = FontWeight.Bold,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
-    letterSpacing = 2.sp,
-)
+// ------------------------------------------------------------------ Sistema de texto del resumen
+//
+// Cuatro estilos compartidos (más el título, [estiloTitulo]) y UNA sola escala para todos, según el ancho de la
+// pantalla: nunca se achica historia por historia. Los números héroe siguen con [estiloGigante].
+
+/** Desde este ancho de pantalla el texto va con su tamaño completo. */
+private const val ANCHO_TEXTO_COMPLETO = 390f
+
+/** La única escala de texto del resumen: 1 desde 390 dp de ancho; menos en teléfonos angostos. */
+@Composable
+internal fun escalaTexto(): Float = (LocalConfiguration.current.screenWidthDp / ANCHO_TEXTO_COMPLETO).coerceIn(0.8f, 1f)
+
+/** La etiqueta en mayúsculas que nombra cada página ("ESTE AÑO ANOTASTE"...): grande, negrita y centrada. */
+@Composable
+internal fun estiloEtiqueta(): TextStyle {
+    val escala = escalaTexto()
+    return TextStyle(
+        fontFamily = Poppins,
+        fontWeight = FontWeight.Bold,
+        fontSize = (17.5f * escala).sp,
+        lineHeight = (23f * escala).sp,
+        letterSpacing = 2.sp,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** La etiqueta en mayúsculas dentro de una tarjeta ("TU FORMA FAVORITA DE PAGAR"...). Nunca menos de 14 sp. */
+@Composable
+internal fun estiloEtiquetaTarjeta(): TextStyle {
+    val tamano = (14.5f * escalaTexto()).coerceAtLeast(TEXTO_MINIMO)
+    return TextStyle(
+        fontFamily = Poppins,
+        fontWeight = FontWeight.Bold,
+        fontSize = tamano.sp,
+        lineHeight = (tamano * 1.35f).sp,
+        letterSpacing = 1.5.sp,
+    )
+}
+
+/** Párrafos y frases de apoyo ("El 44 % de tus anotaciones fueron de tarde.", la burbuja de Cashi...). */
+@Composable
+internal fun estiloComplemento(): TextStyle {
+    val escala = escalaTexto()
+    return TextStyle(
+        fontFamily = Poppins,
+        fontWeight = FontWeight.Medium,
+        fontSize = (17.5f * escala).sp,
+        lineHeight = (24f * escala).sp,
+    )
+}
+
+/** Textos chicos dentro de tarjetas ("días usando Cashin", "Bs 27.900"...). Nunca menos de 14 sp. */
+@Composable
+internal fun estiloApoyo(): TextStyle {
+    val tamano = (15.2f * escalaTexto()).coerceAtLeast(TEXTO_MINIMO)
+    return TextStyle(
+        fontFamily = Poppins,
+        fontWeight = FontWeight.Normal,
+        fontSize = tamano.sp,
+        lineHeight = (tamano * 1.35f).sp,
+    )
+}
+
+/** Ningún texto del resumen baja de este tamaño. */
+private const val TEXTO_MINIMO = 14f
+
+/** La etiqueta de la página: centrada a todo el ancho, con [estiloEtiqueta]. */
+@Composable
+internal fun EtiquetaHistoria(texto: String, color: Color, modifier: Modifier = Modifier) {
+    Text(text = texto, style = estiloEtiqueta(), color = color, modifier = modifier.fillMaxWidth())
+}
 
 // ------------------------------------------------------------------ Barras y encabezado
 
