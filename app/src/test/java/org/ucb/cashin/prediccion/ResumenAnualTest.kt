@@ -606,6 +606,9 @@ class ResumenAnualTest {
         assertEquals(LocalDate.of(2027, 5, 15), metaFutura.fecha)
         assertEquals(BigDecimal("100"), metaFutura.ahorroExtra)
         assertEquals(4, metaFutura.semanasAntes)
+        // La barra de la tarjeta: 500 de 2000 ahorrados y lo que falta.
+        assertEquals(25, metaFutura.porcentaje)
+        assertEquals(BigDecimal("1500.00"), metaFutura.faltante)
     }
 
     @Test
@@ -684,5 +687,95 @@ class ResumenAnualTest {
         assertEquals(listOf(TipoFortaleza.TASA_AHORRO, TipoFortaleza.PAGOS_FIJOS, TipoFortaleza.RACHA), resumen.fortalezas.map { it.tipo })
         assertEquals(90, resumen.fortalezas.first().cantidad)
         assertEquals(3, resumen.ingresos!!.pagosFijos!!.cantidad)
+    }
+
+    // ---------------------------------------------------------------- Récords: comparaciones
+
+    @Test
+    fun `el record dice que parte de su categoria fue y cuantas veces el promedio`() {
+        val registros = diezSueltas() + listOf(   // 10 gastos de 10 en Vivienda
+            registro(LocalDate.of(2026, 6, 5), "500", "alim"),
+            registro(LocalDate.of(2026, 7, 1), "300", "alim"),
+            registro(LocalDate.of(2026, 7, 2), "4000", "sueldo", tipo = TipoRegistro.INGRESO),   // los ingresos no cuentan
+        )
+        val records = resumir(DatosResumen(hoy = hoy, registros = registros)).records!!
+        assertEquals(63, records.porcentajeCategoria)              // 500 de 800 en Alimentación
+        assertEquals(12, records.cantidadGastos)
+        assertEquals(BigDecimal("75.00"), records.promedioGasto)   // 900 ÷ 12
+        assertEquals(7, records.vecesPromedio)                     // 500 ÷ 75 = 6,7
+    }
+
+    @Test
+    fun `el dia de mas gasto solo se muestra si no es el mismo gasto record`() {
+        val solo = diezSueltas() + registro(LocalDate.of(2026, 6, 5), "500", "alim")
+        val records = resumir(DatosResumen(hoy = hoy, registros = solo)).records!!
+        assertEquals(LocalDate.of(2026, 6, 5), records.diaMayor)
+        assertEquals(1, records.gastosDiaMayor)
+        assertFalse(records.diaDistintoAlRecord)
+
+        // Otro gasto ese mismo día: ya es un día, no solo el récord.
+        val conOtro = solo + registro(LocalDate.of(2026, 6, 5), "20", "casa")
+        val dia = resumir(DatosResumen(hoy = hoy, registros = conOtro)).records!!
+        assertEquals(2, dia.gastosDiaMayor)
+        assertEquals(BigDecimal("520"), dia.montoDiaMayor)
+        assertTrue(dia.diaDistintoAlRecord)
+
+        // Otro día con varios gastos que suman más que el récord.
+        val otroDia = solo + (0 until 3).map { registro(LocalDate.of(2026, 8, 9), "200", "alim") }
+        val distinto = resumir(DatosResumen(hoy = hoy, registros = otroDia)).records!!
+        assertEquals(LocalDate.of(2026, 8, 9), distinto.diaMayor)
+        assertTrue(distinto.diaDistintoAlRecord)
+    }
+
+    // ---------------------------------------------------------------- Logros: retos y nivel
+
+    @Test
+    fun `logros nombra hasta 5 retos y trae el nivel con la regla de perfil`() {
+        val desafios = (1..6).map { i ->
+            Desafio(
+                id = "d$i", usuarioId = "u", titulo = "Reto $i", periodo = PeriodoDesafio.SEMANAL,
+                regla = ReglaDesafio.DIAS_REGISTRO, fechaInicio = LocalDate.of(2026, i, 1), fechaFin = LocalDate.of(2026, i, 7),
+                estado = EstadoDesafio.CUMPLIDO,
+            )
+        }
+        val logros = resumir(DatosResumen(hoy = hoy, registros = diezSueltas(), desafios = desafios, xp = 940)).logros!!
+        assertEquals(6, logros.desafiosCumplidos)
+        assertEquals(listOf("Reto 6", "Reto 5", "Reto 4", "Reto 3", "Reto 2"), logros.titulos)
+        assertEquals(5, logros.nivel.nivel)
+        assertEquals(940, logros.nivel.xp)
+        assertEquals(60, logros.nivel.xpFaltante)
+        assertEquals(6, logros.nivel.siguiente)
+    }
+
+    @Test
+    fun `nivel igual que en perfil`() {
+        assertEquals(1, nivelDe(0).nivel)
+        assertEquals(200, nivelDe(0).xpFaltante)
+        assertEquals(2, nivelDe(200).nivel)
+        assertEquals(0.7f, nivelDe(940).progreso, 0.0001f)
+    }
+
+    @Test
+    fun `el promedio por dia usa los mismos dias que la tarjeta dias usando cashin`() {
+        // 138 anotaciones en 120 días distintos, y 49 "días usando Cashin" según el perfil.
+        val registros = (0 until 138).map { registro(LocalDate.of(2026, 1, 1).plusDays((it % 120).toLong())) }
+        val anotaciones = resumir(DatosResumen(hoy = hoy, registros = registros, diasUsando = 49)).anotaciones!!
+        assertEquals(49, anotaciones.diasUsando)
+        assertEquals(BigDecimal("2.8"), anotaciones.promedioPorDia)   // 138 ÷ 49 = 2,8 → "Casi 3 anotaciones por día"
+        assertEquals(PromedioNatural(FormaPromedio.CASI, 3), promedioNatural(anotaciones.promedioPorDia))
+
+        // Sin el dato del perfil, se usan los días con anotaciones.
+        val sinPerfil = resumir(DatosResumen(hoy = hoy, registros = registros)).anotaciones!!
+        assertNull(sinPerfil.diasUsando)
+        assertEquals(BigDecimal("1.2"), sinPerfil.promedioPorDia)     // 138 ÷ 120
+    }
+
+    @Test
+    fun `el promedio se dice de forma natural`() {
+        assertEquals(PromedioNatural(FormaPromedio.CASI, 3), promedioNatural(BigDecimal("2.8")))
+        assertEquals(PromedioNatural(FormaPromedio.CASI, 2), promedioNatural(BigDecimal("1.5")))
+        assertEquals(PromedioNatural(FormaPromedio.UNAS, 2), promedioNatural(BigDecimal("2.3")))
+        assertEquals(PromedioNatural(FormaPromedio.EXACTO, 2), promedioNatural(BigDecimal("2.0")))
+        assertEquals(PromedioNatural(FormaPromedio.EXACTO, 1), promedioNatural(BigDecimal("1.2")))
     }
 }
