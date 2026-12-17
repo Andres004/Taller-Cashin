@@ -180,7 +180,7 @@ internal fun HistoriaCompartir(resumen: ResumenAnual, relleno: PaddingValues, on
                     aviso?.let {
                         Text(
                             text = stringResource(it),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = estiloApoyo(),
                             color = GrisTexto,
                             textAlign = TextAlign.Center,
                         )
@@ -204,9 +204,9 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
         Row(verticalAlignment = Alignment.CenterVertically) {
             LogoCashin(34.dp)
             Column(modifier = Modifier.padding(start = 10.dp)) {
-                Text(stringResource(R.string.resumen_mi_anio, resumen.anio), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                Text(stringResource(R.string.resumen_mi_anio, resumen.anio), style = estiloEtiquetaTarjeta(), color = NaranjaClaro)
                 if (resumen.nombre.isNotBlank()) {
-                    Text(resumen.nombre.trim(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Blanco, maxLines = 1)
+                    Text(resumen.nombre.trim(), style = estiloComplemento(), fontWeight = FontWeight.Bold, color = Blanco, maxLines = 1)
                 }
             }
         }
@@ -214,7 +214,7 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
             // La tarjeta se estira hasta los botones: ese alto lo ocupa Cashi, debajo del nombre y a todo el ancho,
             // así la tarjeta nunca queda con un hueco vacío por dentro.
             Column(modifier = Modifier.padding(top = 8.dp).weight(1f).fillMaxWidth()) {
-                Text(stringResource(R.string.resumen_soy), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                Text(stringResource(R.string.resumen_soy), style = estiloEtiquetaTarjeta(), color = NaranjaClaro)
                 Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 22.sp else 28.sp), color = Blanco)
                 CashiConHalo(
                     resumen.personalidad.poseCashi(),
@@ -227,7 +227,7 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.resumen_soy), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                    Text(stringResource(R.string.resumen_soy), style = estiloEtiquetaTarjeta(), color = NaranjaClaro)
                     Text(stringResource(resumen.personalidad.nombre()), style = estiloGigante(if (compacta) 22.sp else 28.sp), color = Blanco)
                 }
                 ImagenCashi(resumen.personalidad.poseCashi(), contentDescription = null, modifier = Modifier.size(if (compacta) 60.dp else 84.dp))
@@ -242,11 +242,11 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = if (compacta) 4.dp else 10.dp)) {
                                 Text(
                                     text = valor,
-                                    style = if (compacta) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleLarge,
                                     color = Blanco,
                                     maxLines = 1,
                                 )
-                                Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = Blanco.copy(alpha = 0.7f), maxLines = 1)
+                                Text(etiqueta, style = estiloApoyo(), color = Blanco.copy(alpha = 0.8f), maxLines = 1)
                             }
                         }
                     }
@@ -254,33 +254,35 @@ internal fun TarjetaDelAnio(resumen: ResumenAnual, modifier: Modifier = Modifier
                 }
             }
         }
-        textoFranja(resumen)?.let { franja ->
-            Surface(shape = RoundedCornerShape(12.dp), color = Naranja, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Text(
-                    text = franja,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Negro,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = if (compacta) 6.dp else 8.dp),
-                )
+        // "Top: Alimentación" y "Mejor mes: Diciembre", cada uno en su propia píldora (antes iban apretados en una).
+        val franja = partesFranja(resumen)
+        if (franja.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 12.dp)) {
+                franja.forEach { parte ->
+                    Surface(shape = RoundedCornerShape(12.dp), color = Naranja) {
+                        Text(
+                            text = parte,
+                            style = estiloApoyo(),
+                            fontWeight = FontWeight.Bold,
+                            color = Negro,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = if (compacta) 4.dp else 6.dp),
+                        )
+                    }
+                }
             }
         }
         textoHabitos(resumen)?.let { habitos ->
             Text(
                 text = habitos,
-                style = MaterialTheme.typography.bodySmall,
+                style = estiloApoyo(),
                 fontWeight = FontWeight.Bold,
                 color = NaranjaClaro,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
         Text(
             text = stringResource(R.string.resumen_pie_compartir),
-            style = MaterialTheme.typography.bodySmall,
+            style = estiloApoyo(),
             color = Blanco.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -309,15 +311,12 @@ private fun datosDeLaTarjeta(resumen: ResumenAnual): List<Pair<String, String>> 
     }.take(4)
 }
 
-/** "Top: Alimentación · Mejor mes: Noviembre" con lo que haya. */
+/** "Top: Alimentación" y "Mejor mes: Noviembre", con lo que haya. */
 @Composable
-private fun textoFranja(resumen: ResumenAnual): String? {
-    val partes = listOfNotNull(
-        resumen.categorias?.top?.nombre?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.resumen_top, it) },
-        resumen.meses?.mejor?.let { stringResource(R.string.resumen_mejor_mes_corto, Formato.nombreMes(it.mes)) },
-    )
-    return partes.takeIf { it.isNotEmpty() }?.joinToString(stringResource(R.string.resumen_separador))
-}
+private fun partesFranja(resumen: ResumenAnual): List<String> = listOfNotNull(
+    resumen.categorias?.top?.nombre?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.resumen_top, it) },
+    resumen.meses?.mejor?.let { stringResource(R.string.resumen_mejor_mes_corto, Formato.nombreMes(it.mes)) },
+)
 
 /** "Momento favorito: noche · Pagos fijos: 3", solo con lo que haya. */
 @Composable

@@ -987,6 +987,7 @@
     <string name="resumen_xp">%1$d XP</string>
     <string name="resumen_llegaste_nivel">llegaste al nivel %1$d</string>
     <string name="resumen_xp_del_anio">de experiencia este año</string>
+    <string name="resumen_nivel_llegaste">Llegaste al nivel %1$d</string>
     <string name="resumen_forma_favorita">TU FORMA FAVORITA DE PAGAR</string>
     <!-- %1$s = QR, Efectivo...; %2$d = porcentaje -->
     <string name="resumen_medio_porcentaje">%1$s, el %2$d %% de las veces</string>
@@ -1044,6 +1045,9 @@
     <string name="resumen_sin_mejor_mes_texto">Ningún mes te sobró plata. 2027 es tu revancha.</string>
     <string name="resumen_sobro_cada_mes">Lo que te sobró cada mes</string>
     <string name="resumen_hasta_hoy">hasta hoy</string>
+    <string name="resumen_monto_miles">%1$s %2$s mil</string>
+    <string name="resumen_monto_millones">%1$s %2$s mill.</string>
+    <string name="resumen_monto_nada">–</string>
     <string name="resumen_mes_intenso">TU MES MÁS INTENSO</string>
     <string name="resumen_mes_intenso_texto">%1$s: gastaste %2$s. Fue el mes que más te pidió.</string>
     <string name="resumen_mes_intenso_en_curso">%1$s: gastaste %2$s y el mes todavía no termina.</string>

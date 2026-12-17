@@ -88,7 +88,7 @@ internal fun HistoriaIngresosDelAnio(datos: HistoriaIngresos, moneda: String, an
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
             // Arriba: el total, enorme y de borde a borde.
             Column {
-                Aparece(0) { Text(stringResource(R.string.resumen_ingresos_titulo), style = EstiloEtiqueta, color = VerdeOscuro) }
+                Aparece(0) { EtiquetaHistoria(stringResource(R.string.resumen_ingresos_titulo), VerdeOscuro) }
                 Aparece(1) {
                     TextoQueEntra(
                         texto = Formato.montoRedondo(total, moneda),
@@ -101,7 +101,7 @@ internal fun HistoriaIngresosDelAnio(datos: HistoriaIngresos, moneda: String, an
                 Aparece(2) {
                     Text(
                         text = stringResource(R.string.resumen_ingresos_texto),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = e.sp(17f)),
+                        style = estiloComplemento(),
                         color = VerdeOscuro,
                     )
                 }
@@ -113,7 +113,7 @@ internal fun HistoriaIngresosDelAnio(datos: HistoriaIngresos, moneda: String, an
             // Abajo: la fuente principal, lo que sobró de cada 100 y los pagos fijos al pie.
             Aparece(3) {
                 TarjetaClara(relleno = e.dp(14f)) {
-                    Text(stringResource(R.string.resumen_ingresos_fuente), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = GrisTexto)
+                    Text(stringResource(R.string.resumen_ingresos_fuente), style = estiloEtiquetaTarjeta(), color = GrisTexto)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                         val color = colorCategoria(datos.fuente.color, Verde)
                         Box(
@@ -127,13 +127,13 @@ internal fun HistoriaIngresosDelAnio(datos: HistoriaIngresos, moneda: String, an
                         Column(modifier = Modifier.padding(start = 10.dp).weight(1f)) {
                             Text(
                                 text = datos.fuente.nombre.ifBlank { stringResource(R.string.resumen_sin_categoria) },
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+                                style = estiloComplemento(),
                                 fontWeight = FontWeight.Bold,
                                 color = VerdeOscuro,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Text(Formato.montoRedondo(datos.fuente.monto, moneda), style = MaterialTheme.typography.bodySmall, color = GrisTexto)
+                            Text(Formato.montoRedondo(datos.fuente.monto, moneda), style = estiloApoyo(), color = GrisTexto)
                         }
                         Text(stringResource(R.string.resumen_porcentaje, datos.fuente.porcentaje), style = estiloGigante(e.sp(32f)), color = NaranjaTexto)
                     }
@@ -144,13 +144,13 @@ internal fun HistoriaIngresosDelAnio(datos: HistoriaIngresos, moneda: String, an
                     if (datos.gastoMasDeLoQueEntro) {
                         Text(
                             text = stringResource(R.string.resumen_ingresos_gastaste_mas),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+                            style = estiloComplemento(),
                             fontWeight = FontWeight.Bold,
                             color = Blanco,
                         )
                         Text(
                             text = stringResource(R.string.resumen_ingresos_gastaste_mas_texto, anio + 1),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = estiloComplemento(),
                             color = Blanco.copy(alpha = 0.88f),
                             modifier = Modifier.padding(top = 4.dp),
                         )
@@ -158,7 +158,7 @@ internal fun HistoriaIngresosDelAnio(datos: HistoriaIngresos, moneda: String, an
                         val cien = Formato.montoRedondo(BigDecimal(100), moneda)
                         Text(
                             text = stringResource(R.string.resumen_ingresos_de_cada_cien, cien).uppercase(),
-                            style = EstiloEtiqueta.copy(fontSize = 11.sp),
+                            style = estiloEtiquetaTarjeta(),
                             color = NaranjaClaro,
                         )
                         TextoQueEntra(
@@ -181,7 +181,7 @@ internal fun HistoriaIngresosDelAnio(datos: HistoriaIngresos, moneda: String, an
 @Composable
 private fun TarjetaPagosFijos(pagos: PagosFijos, moneda: String, e: Espacio) {
     TarjetaClara(relleno = e.dp(14f)) {
-        Text(stringResource(R.string.resumen_pagos_fijos_titulo), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = GrisTexto)
+        Text(stringResource(R.string.resumen_pagos_fijos_titulo), style = estiloEtiquetaTarjeta(), color = GrisTexto)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -194,20 +194,20 @@ private fun TarjetaPagosFijos(pagos: PagosFijos, moneda: String, e: Espacio) {
             Column(modifier = Modifier.padding(start = 10.dp)) {
                 Text(
                     text = pluralStringResource(R.plurals.resumen_pagos_fijos_cantidad, pagos.cantidad, pagos.cantidad),
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+                    style = estiloComplemento(),
                     fontWeight = FontWeight.Bold,
                     color = VerdeOscuro,
                 )
                 Text(
                     text = stringResource(R.string.resumen_pagos_fijos_mensual, Formato.montoRedondo(pagos.mensual, moneda)),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = estiloComplemento(),
                     color = VerdeOscuro,
                 )
             }
         }
         Text(
             text = stringResource(R.string.resumen_pagos_fijos_mayor, pagos.mayorNombre, Formato.montoRedondo(pagos.mayorMensual, moneda)),
-            style = MaterialTheme.typography.bodySmall,
+            style = estiloApoyo(),
             color = GrisTexto,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -229,7 +229,7 @@ internal fun HistoriaUsoDelAnio(datos: HistoriaUso, anio: Int, relleno: PaddingV
         )
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
             Column {
-                Aparece(0) { Text(stringResource(R.string.resumen_uso_titulo), style = EstiloEtiqueta, color = NaranjaClaro) }
+                Aparece(0) { EtiquetaHistoria(stringResource(R.string.resumen_uso_titulo), NaranjaClaro) }
                 Aparece(1) {
                     Text(
                         text = stringResource(R.string.resumen_uso_exploraste, usadas, datos.secciones.size),
@@ -247,14 +247,14 @@ internal fun HistoriaUsoDelAnio(datos: HistoriaUso, anio: Int, relleno: PaddingV
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 datos.secciones.firstOrNull()?.let { primera ->
                     Aparece(2) {
-                        CasillaSeccion(primera, anio, e, ancha = true, modifier = Modifier.fillMaxWidth().heightIn(min = e.dp(58f)))
+                        CasillaSeccion(primera, anio, e, ancha = true, modifier = Modifier.fillMaxWidth().heightIn(min = e.dp(64f)))
                     }
                 }
                 datos.secciones.drop(1).chunked(2).forEachIndexed { fila, par ->
                     Aparece(3 + fila) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                             par.forEach {
-                                CasillaSeccion(it, anio, e, ancha = false, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = e.dp(84f)))
+                                CasillaSeccion(it, anio, e, ancha = false, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = e.dp(104f)))
                             }
                             if (par.size == 1) Spacer(Modifier.weight(1f))
                         }
@@ -264,7 +264,7 @@ internal fun HistoriaUsoDelAnio(datos: HistoriaUso, anio: Int, relleno: PaddingV
             Aparece(6) {
                 Text(
                     text = stringResource(R.string.resumen_uso_pie),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = estiloComplemento(),
                     color = Blanco.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
@@ -342,28 +342,28 @@ private fun IconoSeccion(uso: UsoSeccion, e: Espacio) {
 private fun TextosSeccion(uso: UsoSeccion, anio: Int) {
     Text(
         text = stringResource(uso.seccion.nombre()),
-        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+        style = estiloApoyo(),
         fontWeight = FontWeight.Bold,
         color = if (uso.usada) VerdeOscuro else Blanco.copy(alpha = 0.6f),
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
     // Con solo ingresos fijos (sin pagos), basta la línea de ingresos.
     if (!uso.usada || uso.cantidad > 0) {
         Text(
             text = if (uso.usada) detalleSeccion(uso) else stringResource(R.string.resumen_uso_pruebala, anio + 1),
-            style = MaterialTheme.typography.labelSmall,
+            style = estiloApoyo(),
             color = if (uso.usada) GrisTexto else NaranjaClaro.copy(alpha = 0.8f),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
     if (uso.extra > 0) {
         Text(
             text = pluralStringResource(R.plurals.resumen_uso_ingresos_fijos, uso.extra, uso.extra),
-            style = MaterialTheme.typography.labelSmall,
+            style = estiloApoyo(),
             color = GrisTexto,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -428,7 +428,7 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
             ConfetiSuave(cantidad = 14, alfa = 0.4f)
         }
         ColumnaHistoria(relleno, e, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(e.dp(10f))) {
-            Aparece(0) { Text(stringResource(R.string.resumen_futuro_titulo, anio + 1), style = EstiloEtiqueta, color = VerdeOscuro) }
+            Aparece(0) { EtiquetaHistoria(stringResource(R.string.resumen_futuro_titulo, anio + 1), VerdeOscuro) }
             // Arriba: el cielo con Cashi grande, de pie sobre el horizonte.
             Aparece(
                 1,
@@ -447,7 +447,7 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
                 TarjetaClara(relleno = e.dp(16f)) {
                     Text(
                         text = stringResource(R.string.resumen_futuro_gasto_mes, Formato.nombreMes(datos.mes).uppercase()),
-                        style = EstiloEtiqueta.copy(fontSize = 11.sp),
+                        style = estiloEtiquetaTarjeta(),
                         color = GrisTexto,
                     )
                     TextoQueEntra(
@@ -465,14 +465,14 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
                                 Formato.montoAproximado(datos.pronostico.minimo, moneda),
                                 Formato.montoAproximado(datos.pronostico.maximo, moneda),
                             ),
-                            style = MaterialTheme.typography.titleSmall.copy(fontSize = e.sp(16f)),
+                            style = estiloComplemento(),
                             fontWeight = FontWeight.Bold,
                             color = NaranjaTexto,
                         )
                     }
                     Text(
                         text = stringResource(R.string.resumen_futuro_motor),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = estiloApoyo(),
                         color = GrisTexto,
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -483,14 +483,14 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
                     TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = e.dp(16f)) {
                         Text(
                             text = stringResource(R.string.resumen_futuro_meta, meta.nombre).uppercase(),
-                            style = EstiloEtiqueta.copy(fontSize = 11.sp),
+                            style = estiloEtiquetaTarjeta(),
                             color = NaranjaClaro,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = stringResource(R.string.resumen_futuro_meta_fecha, Formato.mesEnFrase(meta.fecha)),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(18f)),
+                            style = estiloComplemento(),
                             fontWeight = FontWeight.Bold,
                             color = Blanco,
                         )
@@ -499,7 +499,7 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
                             BarraProgreso(progreso = meta.porcentaje / 100f * avanceMeta, color = Naranja, modifier = Modifier.weight(1f))
                             Text(
                                 text = stringResource(R.string.resumen_porcentaje, meta.porcentaje),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = estiloApoyo(),
                                 fontWeight = FontWeight.Bold,
                                 color = NaranjaClaro,
                                 modifier = Modifier.padding(start = 10.dp),
@@ -507,7 +507,7 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
                         }
                         Text(
                             text = stringResource(R.string.resumen_futuro_meta_faltan, Formato.montoRedondo(meta.faltante, moneda)),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = estiloComplemento(),
                             fontWeight = FontWeight.Bold,
                             color = Blanco,
                             modifier = Modifier.padding(top = 4.dp),
@@ -517,7 +517,7 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
                         if (extra != null && semanas != null) {
                             Text(
                                 text = pluralStringResource(R.plurals.resumen_futuro_meta_extra, semanas, semanas, Formato.montoRedondo(extra, moneda)),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = estiloComplemento(),
                                 color = Blanco.copy(alpha = 0.88f),
                                 modifier = Modifier.padding(top = 4.dp),
                             )
@@ -528,7 +528,7 @@ internal fun HistoriaFuturoDelAnio(datos: HistoriaFuturo, moneda: String, anio: 
             Aparece(4) {
                 Text(
                     text = stringResource(R.string.resumen_futuro_acompana, anio + 1),
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(18f)),
+                    style = estiloComplemento(),
                     fontWeight = FontWeight.Bold,
                     color = VerdeOscuro,
                     textAlign = TextAlign.Center,

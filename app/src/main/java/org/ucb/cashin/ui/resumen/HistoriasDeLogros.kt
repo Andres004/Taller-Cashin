@@ -18,11 +18,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,6 +35,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +53,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +79,6 @@ import org.ucb.cashin.ui.components.RecursoCashi
 import org.ucb.cashin.ui.components.dibujarFondoCamino
 import org.ucb.cashin.ui.components.dibujarSendero
 import org.ucb.cashin.ui.theme.Blanco
-import org.ucb.cashin.ui.theme.BordeCampo
 import org.ucb.cashin.ui.theme.CashinTheme
 import org.ucb.cashin.ui.theme.CremaTarjeta
 import org.ucb.cashin.ui.theme.GrisTexto
@@ -95,122 +97,145 @@ import org.ucb.cashin.util.Formato
  */
 @Composable
 internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno: PaddingValues) {
-    val direccion = LocalLayoutDirection.current
     val recorrer = rememberAvanceEntrada(retardoMs = 400, duracionMs = 1600)
     val logro = datos.metaLograda != null
-    val conMetaEnCurso = datos.metaEnCurso != null && datos.metaEnCurso != datos.metaLograda
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val ancho = maxWidth
-        val arriba = relleno.calculateTopPadding()
-        val abajo = relleno.calculateBottomPadding()
-        val e = Espacio(ancho, maxHeight - arriba - abajo)
-        val tamanoTrofeo = e.dp(118f)
-        val tamanoMoneda = e.dp(42f)
-        val tamanoCashi = e.dp(120f)
-        // Zonas: títulos arriba, el trofeo, el sendero que baja casi hasta la tarjeta y la tarjeta al pie.
-        // Debajo de la etiqueta y del título (estilo compartido, hasta 2 líneas): ahí va el trofeo, sin tocarlos.
-        val altoTitulos = with(LocalDensity.current) { EstiloEtiqueta.lineHeight.toDp() + estiloTitulo(e).lineHeight.toDp() * 2 }
-        val yTrofeo = arriba + altoTitulos + e.dp(14f) + tamanoTrofeo / 2
-        val altoTarjeta = if (conMetaEnCurso) e.dp(128f) else e.dp(86f)
-        val yInicio = maxHeight - abajo - altoTarjeta - tamanoCashi * 0.3f
-        val puntos = puntosDelCamino(datos.pasos.size, ancho, yTrofeo, yInicio, separacionTrofeo = tamanoTrofeo * 0.5f + e.dp(46f))
-        val hasta = if (logro) puntos.lastIndex else puntos.lastIndex - 1
-
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            dibujarFondoCamino(yMeta = yTrofeo.toPx())
-            val enPx = puntos.map { Offset(it.first.toPx(), it.second.toPx()) }
-            dibujarSendero(enPx, hasta = hasta, avance = hasta * recorrer, escala = e.escala)
-        }
-        ConfetiSuave(cantidad = 14, alfa = 0.4f)
-
-        // Cashi con su mochila al pie del sendero; si todavía no logró una meta, va caminando hacia ella.
-        // Se dibuja antes que las monedas y sus etiquetas: si se cruzan, el texto queda por delante.
-        val (xInicio, yPie) = puntos.first()
-        ImagenCashi(
-            if (logro) RecursoCashi.CAMINO else RecursoCashi.METAS_VACIO,
-            contentDescription = null,
-            modifier = Modifier
-                .offset(xInicio - tamanoCashi / 2, yPie - tamanoCashi * 0.8f)
-                .size(tamanoCashi),
-        )
-
-        // Monedas con ✓ y su etiqueta "Mes · Bs X", del primer mes (abajo) al último.
-        datos.pasos.forEachIndexed { i, paso ->
-            val (x, y) = puntos[i + 1]
-            val aparece = ((recorrer * hasta) - (i + 1) + 0.6f).coerceIn(0f, 1f)
-            val caja = tamanoMoneda + 26.dp
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .offset(x - caja / 2, y - caja / 2)
-                    .size(caja)
-                    .graphicsLayer {
-                        scaleX = aparece
-                        scaleY = aparece
-                    },
-            ) {
-                MonedaPaso(estilo = EstiloMoneda.ORO, tamano = tamanoMoneda) {
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = Blanco, modifier = Modifier.size(tamanoMoneda * 0.52f))
-                }
+    HistoriaConEspacio(relleno) { e ->
+        // El paisaje va de borde a borde; el horizonte (colinas y pinos) queda a la altura del trofeo, que se mide.
+        var raiz by remember { mutableFloatStateOf(0f) }
+        var centroTrofeo by remember { mutableFloatStateOf(Float.NaN) }
+        val estimado = with(LocalDensity.current) { (relleno.calculateTopPadding() + e.dp(150f)).toPx() }
+        Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { raiz = it.positionInRoot().y }) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                dibujarFondoCamino(yMeta = if (centroTrofeo.isNaN()) estimado else centroTrofeo - raiz)
             }
-            val aLaDerecha = x < ancho / 2
-            val separacion = tamanoMoneda / 2 + 12.dp
-            EtiquetaCamino(
-                texto = stringResource(
-                    R.string.resumen_nombre_monto,
-                    Formato.nombreMes(paso.mes).take(3),
-                    Formato.montoRedondo(paso.monto, moneda),
-                ),
-                modifier = Modifier
-                    .align(if (aLaDerecha) Alignment.TopStart else Alignment.TopEnd)
-                    .offset(x = if (aLaDerecha) x + separacion else -(ancho - x + separacion), y = y - 15.dp)
-                    .graphicsLayer { alpha = aparece },
-            )
+            ConfetiSuave(cantidad = 14, alfa = 0.4f)
         }
 
-        // Arriba: los títulos.
-        Column(
+        ColumnaHistoria(
+            relleno,
+            e,
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = arriba, start = e.margen, end = e.margen),
+            verticalArrangement = Arrangement.spacedBy(e.dp(8f)),
         ) {
-            Aparece(0) { Text(stringResource(R.string.resumen_camino_titulo), style = EstiloEtiqueta, color = VerdeOscuro) }
+            Aparece(0) { EtiquetaHistoria(stringResource(R.string.resumen_camino_titulo), VerdeOscuro) }
             Aparece(1) {
                 Text(
                     text = stringResource(if (logro) R.string.resumen_camino_llegaste else R.string.resumen_camino_va_asi),
                     style = estiloTitulo(e),
                     color = VerdeOscuro,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            // El mapa ocupa todo el alto entre los títulos y la tarjeta de abajo.
+            MapaDelCamino(
+                datos = datos,
+                moneda = moneda,
+                logro = logro,
+                recorrer = recorrer,
+                e = e,
+                onCentroTrofeo = { centroTrofeo = it },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+            // Abajo: lo ahorrado en el año y la meta que sigue en curso.
+            Aparece(4) { TarjetaCaminoDelAnio(datos, moneda, logro, recorrer, e) }
+        }
+    }
+}
+
+/** Tamaños del mapa del camino (en pantallas bajas se achican; nunca más que esto). */
+private val TROFEO_MAXIMO = 104.dp
+private val CASHI_CAMINO_MAXIMO = 116.dp
+private val MONEDA_MAXIMA = 50.dp
+private val MONEDA_MINIMA = 28.dp
+
+/** Alto de la píldora con el nombre de la meta y lo que la separa del trofeo y del primer paso. */
+private val ALTO_PILDORA_META = 34.dp
+private val SEPARACION_META_PASOS = 18.dp
+
+/** Lo mínimo que necesita cada paso (moneda + aire) para no tocarse con el de al lado. */
+private val PASO_MINIMO = 36.dp
+
+/**
+ * El camino tipo mapa de juego: el trofeo y la píldora de la meta arriba, Cashi caminando al inicio (abajo) y los
+ * pasos repartidos con la misma separación en todo el alto que queda. Las monedas se alternan a izquierda y derecha y
+ * cada etiqueta va hacia el centro, en su propia fila, así nada se toca. Si en una pantalla muy baja no entran todos
+ * los pasos, se muestran los más recientes que entren.
+ */
+@Composable
+private fun MapaDelCamino(
+    datos: HistoriaMetas,
+    moneda: String,
+    logro: Boolean,
+    recorrer: Float,
+    e: Espacio,
+    onCentroTrofeo: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val ancho = maxWidth
+        val alto = maxHeight
+        val trofeo = minOf(e.dp(TROFEO_MAXIMO.value), alto * 0.2f)
+        val cashi = minOf(e.dp(CASHI_CAMINO_MAXIMO.value), alto * 0.24f)
+        // Zona de los pasos: debajo de la píldora de la meta y encima de Cashi.
+        val arribaPasos = trofeo + 6.dp + ALTO_PILDORA_META + SEPARACION_META_PASOS
+        val abajoPasos = alto - cashi - 6.dp
+        val zona = (abajoPasos - arribaPasos).coerceAtLeast(0.dp)
+        val entran = (zona / PASO_MINIMO).toInt().coerceAtLeast(1)
+        val pasos = datos.pasos.takeLast(entran)
+        val n = pasos.size
+        val separacion = if (n > 0) zona / n else zona
+        val tamanoMoneda = (separacion - 12.dp).coerceIn(MONEDA_MINIMA, e.dp(MONEDA_MAXIMA.value))
+        // Del más antiguo (abajo) al más reciente (arriba), alternando izquierda y derecha.
+        val monedas = List(n) { i ->
+            val x = if (i % 2 == 0) ancho * 0.26f else ancho * 0.74f
+            x to (abajoPasos - separacion * (i + 0.5f))
+        }
+        val inicio = ancho / 2 to (alto - cashi * 0.45f)
+        val meta = ancho / 2 to trofeo / 2
+        val puntos = listOf(inicio) + monedas + listOf(meta)
+        val hasta = if (logro) puntos.lastIndex else puntos.lastIndex - 1
+
+        // El sendero, más grueso y con una línea punteada clara al centro de lo recorrido.
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val enPx = puntos.map { Offset(it.first.toPx(), it.second.toPx()) }
+            dibujarSendero(enPx, hasta = hasta, avance = hasta * recorrer, escala = e.escala * GROSOR_SENDERO)
+            if (hasta >= 1) {
+                drawPath(
+                    path = rutaEnS(enPx.take(hasta + 1)),
+                    color = CremaTarjeta.copy(alpha = 0.9f * recorrer),
+                    style = Stroke(
+                        width = 3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 10.dp.toPx())),
+                    ),
                 )
             }
         }
 
-        // El trofeo al final del sendero, con el nombre y el monto de la meta.
+        // La meta: el trofeo y, debajo, la píldora con su nombre y monto.
         Aparece(
             orden = 2,
             contentAlignment = Alignment.TopCenter,
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset(y = yTrofeo - tamanoTrofeo / 2),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(tamanoTrofeo)
+                        .size(trofeo)
                         .background(CremaTarjeta, CircleShape)
-                        .border(5.dp, Naranja, CircleShape),
+                        .border(5.dp, Naranja, CircleShape)
+                        .onGloballyPositioned { onCentroTrofeo(it.positionInRoot().y + it.size.height / 2f) },
                 ) {
-                    ImagenCashi(RecursoCashi.META_LOGRADA, contentDescription = null, modifier = Modifier.size(tamanoTrofeo * 0.82f))
+                    ImagenCashi(RecursoCashi.META_LOGRADA, contentDescription = null, modifier = Modifier.size(trofeo * 0.82f))
                 }
-                (datos.metaLograda ?: datos.metaEnCurso)?.let { meta ->
+                (datos.metaLograda ?: datos.metaEnCurso)?.let { metaDelCamino ->
                     Surface(shape = RoundedCornerShape(50), color = VerdeMedio, modifier = Modifier.padding(top = 6.dp)) {
                         Text(
-                            text = stringResource(R.string.resumen_nombre_monto, meta.nombre, Formato.montoRedondo(meta.montoObjetivo, moneda)),
-                            style = MaterialTheme.typography.labelLarge,
+                            text = stringResource(R.string.resumen_nombre_monto, metaDelCamino.nombre, Formato.montoRedondo(metaDelCamino.montoObjetivo, moneda)),
+                            style = estiloApoyo(),
                             fontWeight = FontWeight.Bold,
                             color = Blanco,
                             maxLines = 1,
@@ -222,97 +247,136 @@ internal fun HistoriaMetasDelAnio(datos: HistoriaMetas, moneda: String, relleno:
             }
         }
 
-        // Abajo: lo ahorrado en el año y la meta que sigue en curso.
-        Aparece(
-            orden = 4,
+        // Cashi caminando, al inicio del camino: completo, sin nada encima y sin tocar la tarjeta de abajo.
+        ImagenCashi(
+            if (logro) RecursoCashi.CAMINO else RecursoCashi.METAS_VACIO,
+            contentDescription = null,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(
-                    start = relleno.calculateStartPadding(direccion) + e.margen,
-                    end = relleno.calculateEndPadding(direccion) + e.margen,
-                    bottom = abajo + 6.dp,
-                ),
-        ) {
-            TarjetaClara {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Si logró una meta, el cofre lleno junto al total.
-                    if (logro) {
-                        ImagenCashi(
-                            RecursoCashi.META_COMPLETADA,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .padding(end = 10.dp)
-                                .size(e.dp(60f)),
-                        )
-                    }
-                    Text(
-                        text = textoAhorroDelAnio(datos, moneda),
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = e.sp(15f), lineHeight = e.sp(21f)),
-                        fontWeight = FontWeight.Bold,
-                        color = VerdeOscuro,
-                        modifier = Modifier.weight(1f),
+                .offset(ancho / 2 - cashi / 2, alto - cashi)
+                .size(cashi),
+        )
+
+        // Monedas con ✓ y, en la misma fila, su etiqueta hacia el centro.
+        pasos.forEachIndexed { i, paso ->
+            val (x, y) = monedas[i]
+            val aparece = ((recorrer * hasta) - (i + 1) + 0.6f).coerceIn(0f, 1f)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .offset(x - tamanoMoneda / 2, y - tamanoMoneda / 2)
+                    .size(tamanoMoneda)
+                    .graphicsLayer {
+                        scaleX = aparece
+                        scaleY = aparece
+                    },
+            ) {
+                MonedaPaso(estilo = EstiloMoneda.ORO, tamano = tamanoMoneda) {
+                    Icon(Icons.Filled.Check, contentDescription = null, tint = Blanco, modifier = Modifier.size(tamanoMoneda * 0.52f))
+                }
+            }
+            val aLaIzquierda = x < ancho / 2
+            val hueco = tamanoMoneda / 2 + SEPARACION_ETIQUETA
+            Box(
+                contentAlignment = if (aLaIzquierda) Alignment.CenterStart else Alignment.CenterEnd,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(separacion)
+                    .offset(y = y - separacion / 2)
+                    .padding(
+                        start = if (aLaIzquierda) x + hueco else 0.dp,
+                        end = if (aLaIzquierda) 0.dp else ancho - x + hueco,
                     )
-                }
-                datos.metaEnCurso?.takeIf { it != datos.metaLograda }?.let { meta ->
-                    Row(modifier = Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.resumen_meta_en_curso, meta.nombre),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = GrisTexto,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = stringResource(R.string.resumen_porcentaje, datos.porcentajeEnCurso),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = VerdeOscuro,
-                        )
-                    }
-                    BarraProgreso(progreso = datos.porcentajeEnCurso / 100f * recorrer, color = Naranja)
-                }
+                    .graphicsLayer { alpha = aparece },
+            ) {
+                EtiquetaCamino(
+                    texto = stringResource(
+                        R.string.resumen_nombre_monto,
+                        Formato.nombreMes(paso.mes).take(3),
+                        Formato.montoRedondo(paso.monto, moneda),
+                    ),
+                )
             }
         }
     }
 }
 
-/**
- * Del pie (Cashi) al trofeo: zigzag de izquierda a derecha, en dp. Las monedas quedan debajo
- * de la etiqueta de la meta; el último tramo sube hasta el trofeo.
- */
-private fun puntosDelCamino(pasos: Int, ancho: Dp, yMeta: Dp, yInicio: Dp, separacionTrofeo: Dp): List<Pair<Dp, Dp>> {
-    val total = pasos + 2
-    val tope = yMeta + separacionTrofeo
-    return List(total) { i ->
-        val y = when {
-            i == total - 1 -> yMeta
-            total <= 2 -> yInicio
-            else -> yInicio + (tope - yInicio) * (i / (total - 2).toFloat())
+/** El sendero se dibuja un poco más grueso que en el camino de la meta. */
+private const val GROSOR_SENDERO = 1.35f
+
+/** Lo que separa cada etiqueta de su moneda. */
+private val SEPARACION_ETIQUETA = 10.dp
+
+/** Curvas en S entre puntos seguidos (como el sendero de ui/components/FondoCamino.kt). */
+private fun rutaEnS(puntos: List<Offset>): Path = Path().apply {
+    if (puntos.isEmpty()) return@apply
+    moveTo(puntos.first().x, puntos.first().y)
+    puntos.zipWithNext { desde, hacia ->
+        val medio = (desde.y + hacia.y) / 2
+        cubicTo(desde.x, medio, hacia.x, medio, hacia.x, hacia.y)
+    }
+}
+
+/** Abajo: lo ahorrado en el año y la meta que sigue en curso. */
+@Composable
+private fun TarjetaCaminoDelAnio(datos: HistoriaMetas, moneda: String, logro: Boolean, recorrer: Float, e: Espacio) {
+    TarjetaClara {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Si logró una meta, el cofre lleno junto al total.
+            if (logro) {
+                ImagenCashi(
+                    RecursoCashi.META_COMPLETADA,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(end = 10.dp)
+                        .size(e.dp(60f)),
+                )
+            }
+            Text(
+                text = textoAhorroDelAnio(datos, moneda),
+                style = estiloComplemento(),
+                fontWeight = FontWeight.Bold,
+                color = VerdeOscuro,
+                modifier = Modifier.weight(1f),
+            )
         }
-        val x = when {
-            i == 0 || i == total - 1 -> ancho / 2
-            i % 2 == 1 -> ancho * 0.28f
-            else -> ancho * 0.72f
+        datos.metaEnCurso?.takeIf { it != datos.metaLograda }?.let { meta ->
+            Row(modifier = Modifier.padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.resumen_meta_en_curso, meta.nombre),
+                    style = estiloApoyo(),
+                    color = GrisTexto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.resumen_porcentaje, datos.porcentajeEnCurso),
+                    style = estiloApoyo(),
+                    fontWeight = FontWeight.Bold,
+                    color = VerdeOscuro,
+                )
+            }
+            BarraProgreso(progreso = datos.porcentajeEnCurso / 100f * recorrer, color = Naranja)
         }
-        x to y
     }
 }
 
 @Composable
 private fun EtiquetaCamino(texto: String, modifier: Modifier = Modifier) {
+    // Píldora blanca con una sombra suave, para que se lea sobre el pasto y el sendero.
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = CremaTarjeta,
-        border = BorderStroke(1.5.dp, BordeCampo),
+        shape = RoundedCornerShape(50),
+        color = Blanco,
+        shadowElevation = 3.dp,
         modifier = modifier,
     ) {
         Text(
             text = texto,
-            style = MaterialTheme.typography.labelSmall,
+            style = estiloApoyo(),
             fontWeight = FontWeight.Bold,
             color = VerdeOscuro,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
         )
     }
 }
@@ -346,20 +410,19 @@ internal fun HistoriaLogrosDelAnio(
         ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(12f))) {
             if (datos.desafiosCumplidos > 0) {
                 val cumplidos = rememberConteo(datos.desafiosCumplidos)
-                // Arriba: la etiqueta pegada al número gigante, y Cashi con el trofeo. La fila se queda con el alto
-                // que sobra; el número crece hasta llenarlo (por alto y ancho) y nada se monta sobre lo de abajo.
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.Bottom, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        Aparece(0) { Text(stringResource(R.string.resumen_retos_cumplidos), style = EstiloEtiqueta, color = Negro) }
-                        Aparece(1) {
-                            TextoQueEntra(
-                                texto = cumplidos.toString(),
-                                textoFinal = datos.desafiosCumplidos.toString(),
-                                estilo = estiloGigante(e.sp(220f)),
-                                color = Negro,
-                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                            )
-                        }
+                Aparece(0) { EtiquetaHistoria(stringResource(R.string.resumen_retos_cumplidos), Negro) }
+                // Debajo: el número gigante y Cashi con el trofeo. La fila se queda con el alto que sobra y el número
+                // crece hasta llenar su mitad (por alto y ancho), así no queda vacío a su lado.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Aparece(1, modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        TextoQueEntra(
+                            texto = cumplidos.toString(),
+                            textoFinal = datos.desafiosCumplidos.toString(),
+                            estilo = estiloGigante(e.sp(260f)),
+                            color = Negro,
+                            alineacion = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                     Aparece(2, modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         CashiConHalo(RecursoCashi.DESAFIO_CUMPLIDO, colorHalo = Blanco, maximo = e.cashi(0.42f), modifier = Modifier.fillMaxSize())
@@ -378,7 +441,7 @@ internal fun HistoriaLogrosDelAnio(
                             Surface(shape = RoundedCornerShape(50), color = Negro, modifier = Modifier.padding(start = 10.dp)) {
                                 Text(
                                     text = stringResource(R.string.resumen_xp_pildora, rememberConteo(datos.xpDesafios, retardoMs = 600)),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(17f)),
+                                    style = estiloComplemento(),
                                     fontWeight = FontWeight.Bold,
                                     color = Blanco,
                                     maxLines = 1,
@@ -392,7 +455,7 @@ internal fun HistoriaLogrosDelAnio(
                     // Tarjeta compacta: los retos van juntos, uno debajo del otro.
                     Aparece(4) {
                         TarjetaClara(relleno = e.dp(14f)) {
-                            Text(stringResource(R.string.resumen_tus_favoritos), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = GrisTexto)
+                            Text(stringResource(R.string.resumen_tus_favoritos), style = estiloEtiquetaTarjeta(), color = GrisTexto)
                             Column(verticalArrangement = Arrangement.spacedBy(e.dp(6f)), modifier = Modifier.padding(top = 6.dp)) {
                                 datos.titulos.forEach { titulo ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -406,7 +469,7 @@ internal fun HistoriaLogrosDelAnio(
                                         }
                                         Text(
                                             text = titulo,
-                                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = e.sp(16f)),
+                                            style = estiloComplemento(),
                                             fontWeight = FontWeight.Medium,
                                             color = VerdeOscuro,
                                             maxLines = 1,
@@ -429,7 +492,7 @@ internal fun HistoriaLogrosDelAnio(
                     TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = e.dp(16f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.resumen_cuentas_claras), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+                                Text(stringResource(R.string.resumen_cuentas_claras), style = estiloEtiquetaTarjeta(), color = NaranjaClaro)
                                 Text(
                                     text = pluralStringResource(R.plurals.resumen_saldaste, datos.deudasSaldadas, datos.deudasSaldadas),
                                     style = MaterialTheme.typography.titleLarge.copy(fontSize = e.sp(20f), lineHeight = e.sp(27f)),
@@ -442,7 +505,7 @@ internal fun HistoriaLogrosDelAnio(
                                             quien,
                                             anio + 1,
                                         ),
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = estiloComplemento(),
                                         color = Blanco.copy(alpha = 0.88f),
                                     )
                                 }
@@ -480,7 +543,7 @@ private fun altoConNivel(datos: HistoriaLogros, e: Espacio): Dp {
 private fun TarjetaNivel(nivel: NivelCuenta, e: Espacio) {
     val llenar = rememberAvanceEntrada(retardoMs = 700, duracionMs = 900)
     TarjetaRelieve(fondo = VerdeOscuro, relieve = RelieveOscuro, relleno = e.dp(16f)) {
-        Text(stringResource(R.string.resumen_nivel_titulo), style = EstiloEtiqueta.copy(fontSize = 11.sp), color = NaranjaClaro)
+        Text(stringResource(R.string.resumen_nivel_titulo), style = estiloEtiquetaTarjeta(), color = NaranjaClaro)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = stringResource(R.string.resumen_nivel_valor, nivel.nivel),
@@ -490,7 +553,7 @@ private fun TarjetaNivel(nivel: NivelCuenta, e: Espacio) {
             )
             Text(
                 text = stringResource(R.string.resumen_xp, nivel.xp),
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = e.sp(18f)),
+                style = estiloComplemento(),
                 fontWeight = FontWeight.Bold,
                 color = NaranjaClaro,
             )
@@ -498,7 +561,7 @@ private fun TarjetaNivel(nivel: NivelCuenta, e: Espacio) {
         BarraProgreso(progreso = nivel.progreso * llenar, color = Naranja, modifier = Modifier.padding(top = 8.dp))
         Text(
             text = stringResource(R.string.resumen_nivel_faltan, nivel.xpFaltante, nivel.siguiente),
-            style = MaterialTheme.typography.bodyMedium,
+            style = estiloApoyo(),
             color = Blanco.copy(alpha = 0.88f),
             modifier = Modifier.padding(top = 6.dp),
         )
@@ -517,7 +580,7 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues,
         FondoVivo(acento = Naranja, colorMarca = Blanco, marca = resumen.anio.toString(), alturaMarca = 0.34f, destellos = NaranjaClaro)
         ColumnaHistoria(relleno, e, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(e.dp(8f))) {
             Aparece(0) {
-                Text(stringResource(R.string.resumen_personalidad_es), style = EstiloEtiqueta, color = NaranjaClaro, textAlign = TextAlign.Center)
+                EtiquetaHistoria(stringResource(R.string.resumen_personalidad_es), NaranjaClaro)
             }
             // Centro: Cashi enorme en su medalla dorada, con todo el alto que sobra.
             Aparece(1, modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -535,7 +598,7 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues,
             Aparece(3) {
                 Text(
                     text = stringResource(resumen.personalidad.descripcion()),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = e.sp(16f), lineHeight = e.sp(23f)),
+                    style = estiloComplemento(),
                     color = Blanco.copy(alpha = 0.88f),
                     textAlign = TextAlign.Center,
                 )
@@ -554,7 +617,7 @@ internal fun HistoriaPersonalidad(resumen: ResumenAnual, relleno: PaddingValues,
             Aparece(5) {
                 Text(
                     text = stringResource(R.string.resumen_eligio_cashi),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = estiloApoyo(),
                     color = Blanco.copy(alpha = 0.75f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = e.dp(4f)),
@@ -589,7 +652,8 @@ private fun CashiEnMedalla(pose: RecursoCashi, maximo: Dp, modifier: Modifier = 
                     )
                 }
             }
-            ImagenCashi(pose, contentDescription = null, modifier = Modifier.size(tamano * 0.72f))
+            // Cashi entra completo dentro del círculo (un cuadrado inscrito en él mide ~0,6 del lado).
+            ImagenCashi(pose, contentDescription = null, modifier = Modifier.size(tamano * 0.6f))
             val alfa = if (enVistaPrevia) 1f else brillo
             listOf(
                 Triple(Alignment.TopStart, 0.1f, 0f),
@@ -620,7 +684,7 @@ private fun PildoraFortaleza(fortaleza: Fortaleza, moneda: String, e: Espacio) {
     ) {
         Text(
             text = textoFortaleza(fortaleza, moneda),
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = e.sp(15f)),
+            style = estiloComplemento(),
             fontWeight = FontWeight.Bold,
             color = Blanco,
             modifier = Modifier.padding(horizontal = e.dp(16f), vertical = e.dp(9f)),

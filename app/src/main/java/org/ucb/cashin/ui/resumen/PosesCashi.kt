@@ -40,7 +40,7 @@ internal fun posesDe(historia: Historia, resumen: ResumenAnual, primeraVez: Bool
     Historia.RACHA -> setOf(RecursoCashi.RACHA)
     Historia.CATEGORIAS -> setOfNotNull(resumen.categorias?.top?.grupo?.poseCashi(), RecursoCashi.PENSANDO)
     Historia.RECORDS -> setOf(RecursoCashi.PREOCUPADO)
-    Historia.MESES -> if (resumen.meses?.mejor != null) setOf(RecursoCashi.SUBIDA_NIVEL) else emptySet()
+    Historia.MESES -> if (resumen.meses?.mejor != null) setOf(RecursoCashi.CELEBRANDO) else emptySet()
     Historia.INGRESOS -> setOf(RecursoCashi.AHORRO)
     Historia.METAS -> if (resumen.metas?.metaLograda != null) {
         setOf(RecursoCashi.META_LOGRADA, RecursoCashi.CAMINO, RecursoCashi.META_COMPLETADA)
