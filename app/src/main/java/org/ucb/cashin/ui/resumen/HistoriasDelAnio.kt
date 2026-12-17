@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -649,7 +651,7 @@ internal fun HistoriaMesesDelAnio(datos: HistoriaMeses, moneda: String, relleno:
     HistoriaConEspacio(relleno) { e ->
         // La marca de agua va solo detrás del nombre del mes (el texto héroe).
         FondoVivo(acento = Verde, colorMarca = VerdeOscuro, marca = datos.meses.first().mes.year.toString(), alturaMarca = 0.16f)
-        ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.SpaceBetween) {
+        ColumnaHistoria(relleno, e, verticalArrangement = Arrangement.spacedBy(e.dp(12f))) {
             val mejor = datos.mejor
             Column {
                 Aparece(0) {
@@ -679,18 +681,24 @@ internal fun HistoriaMesesDelAnio(datos: HistoriaMeses, moneda: String, relleno:
                     )
                 }
             }
-            // Centro: el gráfico ocupa todo el alto que queda.
-            // El gráfico con su alto justo (sin vacío arriba de las barras); lo que sobre se reparte entre los bloques.
-            Aparece(3) {
-                TarjetaClara {
-                    Text(
-                        text = stringResource(R.string.resumen_sobro_cada_mes),
-                        style = estiloApoyo(),
-                        fontWeight = FontWeight.Bold,
-                        color = VerdeOscuro,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    BarrasMeses(datos, crecer, medalla = e.dp(46f), modifier = Modifier.height(e.dp(190f)))
+            // Centro: la tarjeta del gráfico ocupa todo el alto entre el texto de arriba y la tarjeta de abajo,
+            // y las barras crecen con ella (no queda vacía por dentro).
+            Aparece(3, modifier = Modifier.weight(1f)) {
+                TarjetaClara(llenar = true) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.resumen_sobro_cada_mes),
+                            style = estiloApoyo(),
+                            fontWeight = FontWeight.Bold,
+                            color = VerdeOscuro,
+                            modifier = Modifier.weight(1f),
+                        )
+                        // Cashi celebrando en la esquina de la tarjeta, lejos de las barras y sus montos.
+                        if (datos.mejor != null) {
+                            ImagenCashi(RecursoCashi.CELEBRANDO, contentDescription = null, modifier = Modifier.size(e.dp(46f)))
+                        }
+                    }
+                    BarrasMeses(datos, moneda, crecer, modifier = Modifier.weight(1f))
                 }
             }
             Aparece(4) {
@@ -712,41 +720,128 @@ internal fun HistoriaMesesDelAnio(datos: HistoriaMeses, moneda: String, relleno:
     }
 }
 
-/** Barras verticales del sobrante de cada mes, del alto que les den; la mejor con Cashi y su medalla encima. */
+/** Alto mínimo de una barra con sobrante (para que ningún mes "desaparezca") y de una sin sobrante. */
+private const val FRACCION_MINIMA_BARRA = 0.07f
+private const val FRACCION_SIN_SOBRANTE = 0.035f
+
+/** Lo que ocupan, arriba de cada barra, su monto y la píldora del mejor mes. */
+private val ALTO_MONTO = 22.dp
+private val ALTO_PILDORA_MES = 30.dp
+
+/** Los montos de las barras nunca bajan de este tamaño; si ni así entran, solo se muestran algunos. */
+private const val MONTO_MINIMO_SP = 12f
+
+/** Los nombres de los meses nunca bajan de este tamaño. */
+private const val MES_MINIMO_SP = 13f
+
+/**
+ * Barras del sobrante de cada mes, del alto que les den. Cada una con su monto abreviado encima (o, si no entran a lo
+ * ancho, solo el del mejor mes y el del mes en curso); el mejor mes con su píldora y en color fuerte; los meses sin
+ * sobrante con una barra mínima gris y un guion; una línea base abajo.
+ */
 @Composable
-private fun BarrasMeses(datos: HistoriaMeses, crecer: Float, medalla: Dp, modifier: Modifier = Modifier) {
-    val maximo = datos.meses.maxOf { it.sobrante.max(BigDecimal.ZERO) }
+private fun BarrasMeses(datos: HistoriaMeses, moneda: String, crecer: Float, modifier: Modifier = Modifier) {
+    val meses = datos.meses
+    val n = meses.size
+    val maximo = meses.maxOf { it.sobrante.max(BigDecimal.ZERO) }
+    val medidor = rememberTextMeasurer()
+    val densidad = LocalDensity.current
+    val apoyo = estiloApoyo()
+    val espacio = if (n > 8) 4.dp else 8.dp
+    val montos = meses.map { textoMontoAbreviado(it.sobrante, moneda) }
+    val pildora = datos.mejor?.let { Formato.montoRedondo(it.sobrante, moneda) }
+    val nombres = meses.map { Formato.nombreMes(it.mes).take(3) }
+    // Qué parte del alto de las barras ocupa cada una (las chicas, con un mínimo visible).
+    val fracciones = meses.map { mes ->
+        when {
+            mes.sobrante.signum() <= 0 || maximo.signum() <= 0 -> FRACCION_SIN_SOBRANTE
+            else -> mes.sobrante.divide(maximo, 4, RoundingMode.HALF_UP).toFloat().coerceIn(FRACCION_MINIMA_BARRA, 1f)
+        }
+    }
+
     Column(modifier = modifier) {
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            val altoBarras = (maxHeight - medalla).coerceAtLeast(24.dp)
+            val columna = (maxWidth - espacio * (n - 1)) / n
+            val altoBarras = (maxHeight - ALTO_PILDORA_MES - 4.dp).coerceAtLeast(24.dp)
+            val (tamanoMonto, visibles) = with(densidad) {
+                val anchoColumna = columna.toPx()
+                fun ancho(texto: String, sp: Float) = medidor.measure(texto, apoyo.copy(fontSize = sp.sp), softWrap = false).size.width
+                // El tamaño más grande con el que entran todos los montos; si ninguno sirve, solo el mejor y el actual.
+                val tamano = listOf(apoyo.fontSize.value, 13f, MONTO_MINIMO_SP).firstOrNull { sp ->
+                    meses.indices.all { i -> meses[i] == datos.mejor || ancho(montos[i], sp) <= anchoColumna }
+                }
+                val usado = tamano ?: MONTO_MINIMO_SP
+                val mostrar = meses.indices.map { i -> tamano != null || meses[i] == datos.mejor || meses[i].enCurso }.toMutableList()
+                // Un texto más ancho que su columna no puede montarse sobre el de al lado.
+                val anchos = meses.indices.map { i ->
+                    if (meses[i] == datos.mejor && pildora != null) ancho(pildora, usado) + 16.dp.toPx() else ancho(montos[i], usado).toFloat()
+                }
+                val altos = meses.indices.map { i -> altoBarras.toPx() * fracciones[i] }
+                val altoEtiqueta = { i: Int -> if (meses[i] == datos.mejor) ALTO_PILDORA_MES.toPx() else ALTO_MONTO.toPx() }
+                val paso = anchoColumna + espacio.toPx()
+                for (i in meses.indices) for (j in meses.indices) {
+                    if (i == j || !mostrar[i] || !mostrar[j]) continue
+                    val separados = kotlin.math.abs(i - j) * paso >= (anchos[i] + anchos[j]) / 2
+                    val sinCruce = altos[i] + altoEtiqueta(i) <= altos[j] || altos[j] + altoEtiqueta(j) <= altos[i]
+                    // Si chocan, se queda el más importante: el mejor mes, después el actual.
+                    if (!separados && !sinCruce) {
+                        val prioridad = { k: Int -> if (meses[k] == datos.mejor) 2 else if (meses[k].enCurso) 1 else 0 }
+                        if (prioridad(i) < prioridad(j)) mostrar[i] = false else if (prioridad(j) < prioridad(i)) mostrar[j] = false
+                    }
+                }
+                usado to mostrar
+            }
+
             Row(
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(espacio),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                datos.meses.forEach { mes ->
+                meses.forEachIndexed { i, mes ->
                     val esMejor = mes == datos.mejor
-                    val fraccion = if (maximo.signum() <= 0 || mes.sobrante.signum() <= 0) 0.04f else
-                        mes.sobrante.divide(maximo, 4, RoundingMode.HALF_UP).toFloat().coerceIn(0.04f, 1f)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     ) {
-                        if (esMejor) {
-                            ImagenCashi(RecursoCashi.SUBIDA_NIVEL, contentDescription = null, modifier = Modifier.size(medalla))
+                        if (visibles[i]) {
+                            if (esMejor && pildora != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = VerdeMedio,
+                                    modifier = Modifier.wrapContentWidth(unbounded = true).padding(bottom = 4.dp),
+                                ) {
+                                    Text(
+                                        text = pildora,
+                                        style = apoyo.copy(fontSize = tamanoMonto.sp),
+                                        fontWeight = FontWeight.Bold,
+                                        color = Blanco,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = montos[i],
+                                    style = apoyo.copy(fontSize = tamanoMonto.sp),
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (mes.sobrante.signum() <= 0) GrisTexto else VerdeOscuro,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.wrapContentWidth(unbounded = true).padding(bottom = 2.dp),
+                                )
+                            }
                         }
                         val color = when {
                             esMejor -> VerdeMedio
-                            mes.sobrante.signum() <= 0 -> NaranjaRelieve.copy(alpha = 0.5f)
+                            mes.sobrante.signum() <= 0 -> GrisTexto.copy(alpha = 0.35f)
                             else -> Verde.copy(alpha = 0.55f)
                         }
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.82f)
-                                .height(altoBarras * fraccion * crecer)
+                                .fillMaxWidth(0.86f)
+                                .height(altoBarras * fracciones[i] * crecer)
                                 .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                                 .background(color)
                                 .drawBehind { if (mes.enCurso) rayas(Blanco.copy(alpha = 0.55f)) },
@@ -755,20 +850,51 @@ private fun BarrasMeses(datos: HistoriaMeses, crecer: Float, medalla: Dp, modifi
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            datos.meses.forEach { mes ->
-                // Con muchos meses, la columna es angosta: el nombre achica su letra antes que cortarse.
-                val nombre = Formato.nombreMes(mes.mes).take(3)
-                TextoQueEntra(
-                    texto = nombre,
-                    textoFinal = nombre,
-                    estilo = estiloApoyo().copy(fontWeight = if (mes == datos.mejor) FontWeight.Bold else FontWeight.Normal),
-                    color = if (mes == datos.mejor) VerdeOscuro else GrisTexto,
-                    alineacion = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
+        // Línea base sutil.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(BordeCampo),
+        )
+        // Los nombres de los meses: todos, sin cortarse y nunca por debajo de 13 sp.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            val columna = (maxWidth - espacio * (n - 1)) / n
+            val tamanoMes = with(densidad) {
+                val anchoColumna = columna.toPx()
+                listOf(apoyo.fontSize.value, 14f, MES_MINIMO_SP).firstOrNull { sp ->
+                    nombres.all { medidor.measure(it, apoyo.copy(fontSize = sp.sp, fontWeight = FontWeight.Bold), softWrap = false).size.width <= anchoColumna }
+                } ?: MES_MINIMO_SP
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(espacio), modifier = Modifier.fillMaxWidth()) {
+                meses.forEachIndexed { i, mes ->
+                    Text(
+                        text = nombres[i],
+                        style = apoyo.copy(fontSize = tamanoMes.sp),
+                        fontWeight = if (mes == datos.mejor) FontWeight.Bold else FontWeight.Normal,
+                        color = if (mes == datos.mejor) VerdeOscuro else GrisTexto,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.weight(1f).wrapContentWidth(unbounded = true),
+                    )
+                }
             }
         }
+    }
+}
+
+/** "Bs 300", "Bs 1,2 mil", "Bs 10,4 mil", "Bs 1,2 mill."; un guion si en ese mes no sobró nada. */
+@Composable
+private fun textoMontoAbreviado(valor: BigDecimal, moneda: String): String {
+    if (valor.signum() <= 0) return stringResource(R.string.resumen_monto_nada)
+    val simbolo = Formato.simboloMoneda(moneda)
+    fun corto(divisor: Long): String = valor.divide(BigDecimal(divisor), 1, RoundingMode.HALF_UP)
+        .stripTrailingZeros().toPlainString().replace('.', ',')
+    return when {
+        valor < BigDecimal(1_000) -> Formato.montoRedondo(valor, moneda)
+        valor < BigDecimal(1_000_000) -> stringResource(R.string.resumen_monto_miles, simbolo, corto(1_000))
+        else -> stringResource(R.string.resumen_monto_millones, simbolo, corto(1_000_000))
     }
 }
 
