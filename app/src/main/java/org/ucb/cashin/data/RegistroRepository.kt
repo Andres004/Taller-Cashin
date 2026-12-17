@@ -3,6 +3,9 @@ package org.ucb.cashin.data
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.ucb.cashin.model.NuevoRegistro
 import org.ucb.cashin.model.Registro
 import org.ucb.cashin.util.Formato
@@ -67,9 +70,21 @@ class RegistroRepository(private val supabase: SupabaseClient) {
     /**
      * Guarda los cambios de una anotación.
      * Hay que mantener su fecha original para no moverla a "ahora".
+     * [quitarMonedaOriginal]: la anotación estaba en otra moneda y ahora pasó a Bs, así que se
+     * borran moneda_original y monto_original (los campos vacíos no se envían en [cambios]).
      */
-    suspend fun actualizar(id: String, cambios: NuevoRegistro): Result<Registro> = llamada {
-        supabase.from("registro").update(cambios) {
+    suspend fun actualizar(id: String, cambios: NuevoRegistro, quitarMonedaOriginal: Boolean = false): Result<Registro> = llamada {
+        val actualizado = supabase.from("registro").update(cambios) {
+            filter { eq("id", id) }
+            select()
+        }.decodeSingle<Registro>()
+        if (!quitarMonedaOriginal) return@llamada actualizado
+        supabase.from("registro").update(
+            buildJsonObject {
+                put("moneda_original", JsonNull)
+                put("monto_original", JsonNull)
+            },
+        ) {
             filter { eq("id", id) }
             select()
         }.decodeSingle<Registro>()
@@ -81,4 +96,4 @@ class RegistroRepository(private val supabase: SupabaseClient) {
             filter { eq("id", id) }
         }
     }
-}
+}

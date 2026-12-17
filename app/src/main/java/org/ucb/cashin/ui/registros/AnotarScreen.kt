@@ -46,6 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalFocusManager
@@ -60,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.ucb.cashin.R
 import org.ucb.cashin.model.Categoria
+import org.ucb.cashin.model.Divisa
 import org.ucb.cashin.model.MedioPago
 import org.ucb.cashin.model.RecompensaAnotar
 import org.ucb.cashin.model.TipoRegistro
@@ -78,6 +85,10 @@ import org.ucb.cashin.ui.components.mensaje
 import org.ucb.cashin.ui.theme.CashinColores
 import org.ucb.cashin.ui.theme.CashinTheme
 import org.ucb.cashin.ui.theme.Espacio
+import org.ucb.cashin.ui.theme.Naranja
+import org.ucb.cashin.ui.theme.NaranjaClaro
+import org.ucb.cashin.ui.theme.NaranjaTexto
+import org.ucb.cashin.util.Formato
 import org.ucb.cashin.ui.theme.VerdeClaro
 
 /**
@@ -94,6 +105,9 @@ fun AnotarScreen(
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     var dictando by remember { mutableStateOf(false) }
+
+    // Cada vez que se entra: las favoritas pueden haber cambiado en el Perfil.
+    LaunchedEffect(Unit) { viewModel.cargarMonedas() }
 
     // Cuando se guarda: limpia el formulario y avisa a quien abrió la pantalla.
     LaunchedEffect(estado.guardado) {
@@ -121,6 +135,8 @@ fun AnotarScreen(
         onReintentarRegistro = viewModel::cargarRegistro,
         onAtras = onAtras,
         onDictarVoz = { dictando = true },
+        onMonedaCambio = viewModel::onMonedaCambio,
+        onReintentarCotizacion = viewModel::cargarCotizacion,
     )
 
     // "Dictar con voz": la frase solo llena el formulario; se guarda al tocar Guardar.
@@ -146,6 +162,8 @@ fun AnotarContenido(
     onReintentarRegistro: () -> Unit,
     onAtras: (() -> Unit)?,
     onDictarVoz: () -> Unit = {},
+    onMonedaCambio: (Divisa?) -> Unit = {},
+    onReintentarCotizacion: () -> Unit = {},
 ) {
     val foco = LocalFocusManager.current
     var confirmarEliminar by rememberSaveable { mutableStateOf(false) }
@@ -200,6 +218,22 @@ fun AnotarContenido(
                     }
                 }
 
+                if (estado.monedas.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                        SelectorMoneda(
+                            monedas = estado.monedas,
+                            elegida = estado.moneda,
+                            onMonedaCambio = onMonedaCambio,
+                            // Sin ningún tipo de cambio, solo se puede anotar en Bs.
+                            otrasHabilitadas = !estado.sinCotizacion || estado.cotizacion != null,
+                            habilitado = !ocupado,
+                        )
+                        if (estado.sinCotizacion && estado.cotizacion == null) {
+                            AvisoSinTipoCambio(cargando = estado.cargandoCotizacion, onReintentar = onReintentarCotizacion)
+                        }
+                    }
+                }
+
                 CashinCampoMonto(
                     valor = estado.monto,
                     onValorCambio = onMontoCambio,
@@ -211,7 +245,10 @@ fun AnotarContenido(
                     resalte = if (voz?.montoPorVoz == true) resalte else 0f,
                     grosorBordeError = if (faltas.monto) 2.dp else 1.5.dp,
                     insignia = { InsigniaPorVoz(visible = voz?.montoPorVoz == true) },
+                    moneda = estado.moneda?.codigo ?: "BOB",
                 )
+
+                estado.moneda?.let { divisa -> LineaConversion(estado = estado, divisa = divisa) }
 
                 Column {
                     EtiquetaSeccion(texto = stringResource(R.string.anotar_categoria), porVoz = voz?.categoriaPorVoz == true)
@@ -329,6 +366,127 @@ private fun rememberResalteVoz(vez: Int?): Float {
         resalte.animateTo(0f, tween(durationMillis = 1400))
     }
     return resalte.value
+}
+
+/**
+ * "Bs | 🇺🇸 $us | 🇪🇺 €": en qué moneda está el monto. Bs siempre está; las otras son las
+ * favoritas del Perfil. Mismo estilo de píldora que "Gasto | Ingreso".
+ */
+@Composable
+private fun SelectorMoneda(
+    monedas: List<Divisa>,
+    elegida: Divisa?,
+    onMonedaCambio: (Divisa?) -> Unit,
+    otrasHabilitadas: Boolean,
+    habilitado: Boolean,
+) {
+    val pildora = RoundedCornerShape(50)
+    Surface(
+        shape = pildora,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(modifier = Modifier.padding(4.dp).selectableGroup()) {
+            (listOf<Divisa?>(null) + monedas).forEach { opcion ->
+                val seleccionada = opcion == elegida
+                val activa = habilitado && (opcion == null || otrasHabilitadas)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(pildora)
+                        .background(if (seleccionada) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .selectable(
+                            selected = seleccionada,
+                            enabled = activa,
+                            role = Role.RadioButton,
+                            onClick = { onMonedaCambio(opcion) },
+                        ),
+                ) {
+                    Text(
+                        text = opcion?.let { "${it.bandera} ${it.simbolo}" } ?: stringResource(R.string.monedas_bs),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Medium,
+                        color = when {
+                            seleccionada -> MaterialTheme.colorScheme.onPrimaryContainer
+                            activa -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "≈ Bs 241,20 · 1 $us = Bs 12,06 · hoy". Sin conexión dice de qué día es el valor que se usa,
+ * con borde punteado para que se note que no es el de hoy.
+ */
+@Composable
+private fun LineaConversion(estado: AnotarUiState, divisa: Divisa) {
+    val cotizacion = estado.cotizacion
+    val tasa = cotizacion?.tasa(divisa)
+    val texto = when {
+        cotizacion == null || tasa == null ->
+            if (estado.cargandoCotizacion) stringResource(R.string.monedas_buscando) else stringResource(R.string.monedas_sin_tipo_cambio)
+        else -> {
+            val aproximado = estado.montoEnBs?.let { stringResource(R.string.monedas_aproximado, Formato.monto(it)) }
+                ?: stringResource(R.string.monedas_escribe_monto)
+            val cuando = if (cotizacion.sinConexion) {
+                stringResource(R.string.monedas_valor_sin_conexion, Formato.diaMes(cotizacion.fecha))
+            } else if (cotizacion.fecha == Formato.hoy()) {
+                stringResource(R.string.monedas_hoy)
+            } else {
+                Formato.diaMes(cotizacion.fecha)
+            }
+            stringResource(R.string.monedas_linea, aproximado, divisa.simbolo, Formato.tasa(tasa), cuando)
+        }
+    }
+    val sinConexion = cotizacion?.sinConexion == true
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (sinConexion) MaterialTheme.colorScheme.surfaceContainer else NaranjaClaro)
+            .then(
+                if (sinConexion) Modifier.dashedBorder(Naranja, 12.dp) else Modifier,
+            )
+            .padding(horizontal = Espacio.m, vertical = Espacio.s),
+    ) {
+        Text(text = texto, style = MaterialTheme.typography.bodySmall, color = NaranjaTexto)
+    }
+}
+
+/** Nunca se pudo traer el tipo de cambio: se anota en Bs, con la opción de reintentar. */
+@Composable
+private fun AvisoSinTipoCambio(cargando: Boolean, onReintentar: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(R.string.monedas_aviso_sin_tipo_cambio),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onReintentar, enabled = !cargando) {
+            Text(stringResource(R.string.estado_reintentar))
+        }
+    }
+}
+
+/** Borde punteado (para el tipo de cambio que no es de hoy). */
+private fun Modifier.dashedBorder(color: Color, radio: Dp): Modifier = drawBehind {
+    val grosor = 1.5.dp.toPx()
+    drawRoundRect(
+        color = color,
+        cornerRadius = CornerRadius(radio.toPx()),
+        style = Stroke(width = grosor, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))),
+    )
 }
 
 /** Rojo para gastos y verde para ingresos, igual que en el historial. */
@@ -554,4 +712,4 @@ private fun EditarPreview() = CashinTheme {
         onNotaCambio = {}, onGuardar = {}, onEliminar = {}, onReintentarCategorias = {},
         onReintentarRegistro = {}, onAtras = {},
     )
-}
+}

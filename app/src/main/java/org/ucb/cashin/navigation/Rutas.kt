@@ -39,6 +39,8 @@ object Rutas {
     // Se abren desde el menú del Perfil.
     /** HU-11, HU-12 · Sprint 3. */
     @Serializable data object MisCategorias
+    /** Monedas favoritas para anotar en otras monedas (hasta 2). */
+    @Serializable data object MisMonedas
     /** HU-15, HU-16 · Sprint 3. */
     @Serializable data object Planificados
     /** HU-15: formulario de un pago o ingreso esperado (se abre desde Planificados). */
@@ -72,4 +74,4 @@ object Rutas {
     @Serializable data object AnotarCompra
     /** "Tu 2026 con Cashin": el resumen del año en historias, a pantalla completa (desde Inicio y Perfil). */
     @Serializable data object ResumenAnual
-}
+}

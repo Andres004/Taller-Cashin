@@ -51,6 +51,7 @@ import androidx.navigation.toRoute
 import kotlinx.coroutines.launch
 import org.ucb.cashin.R
 import org.ucb.cashin.ui.categorias.CategoriasScreen
+import org.ucb.cashin.ui.perfil.MisMonedasScreen
 import org.ucb.cashin.ui.desafios.DesafiosScreen
 import org.ucb.cashin.ui.auth.BienvenidaGoogleScreen
 import org.ucb.cashin.ui.auth.BienvenidaGoogleViewModel
@@ -120,6 +121,7 @@ fun PrincipalNavHost() {
     val textoPerfilGuardado = stringResource(R.string.editar_perfil_guardado)
     val textoContrasenaGuardada = stringResource(R.string.contrasena_guardada)
     val textoRecordatorioGuardado = stringResource(R.string.recordatorio_guardado)
+    val textoMonedasGuardadas = stringResource(R.string.monedas_guardadas)
 
     // Lo que se acaba de ganar al anotar: se muestra encima de Inicio.
     var recompensa by remember { mutableStateOf<RecompensaAnotar?>(null) }
@@ -293,6 +295,7 @@ fun PrincipalNavHost() {
                             mostrarMensaje(textoPerfilGuardado)
                         },
                         onCambiarContrasena = { nav.navigate(Rutas.CambiarContrasena) },
+                        onMisMonedas = { nav.navigate(Rutas.MisMonedas) },
                     )
                 }
                 composable<Rutas.CambiarContrasena> {
@@ -324,6 +327,15 @@ fun PrincipalNavHost() {
 
                 // Pantallas que se abren desde el menú del Perfil.
                 composable<Rutas.MisCategorias> { CategoriasScreen(onAtras = { nav.popBackStack() }) }
+                composable<Rutas.MisMonedas> {
+                    MisMonedasScreen(
+                        onAtras = { nav.popBackStack() },
+                        onGuardado = {
+                            nav.popBackStack()
+                            mostrarMensaje(textoMonedasGuardadas)
+                        },
+                    )
+                }
                 composable<Rutas.Planificados> {
                     PlanificadosScreen(
                         onAtras = { nav.popBackStack() },
@@ -439,6 +451,7 @@ fun PrincipalNavHost() {
 /** Ruta de cada opción del menú del Perfil. */
 private fun rutaDe(opcion: OpcionPerfil): Any = when (opcion) {
     OpcionPerfil.MIS_CATEGORIAS -> Rutas.MisCategorias
+    OpcionPerfil.MIS_MONEDAS -> Rutas.MisMonedas
     OpcionPerfil.PLANIFICADOS -> Rutas.Planificados
     OpcionPerfil.DEUDAS -> Rutas.Deudas
     OpcionPerfil.DESAFIOS -> Rutas.Desafios
@@ -486,4 +499,4 @@ private fun RowScope.BotonAnotar(
             }
         }
     }
-}
+}

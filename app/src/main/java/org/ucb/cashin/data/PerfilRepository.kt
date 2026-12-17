@@ -3,7 +3,9 @@ package org.ucb.cashin.data
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.ucb.cashin.model.EstadisticasPerfil
@@ -28,6 +30,16 @@ class PerfilRepository(private val supabase: SupabaseClient) {
      */
     suspend fun actualizar(id: String, cambios: PerfilEditable): Result<Perfil> = llamada {
         supabase.from("perfil").update(cambios) {
+            filter { eq("id", id) }
+            select()
+        }.decodeSingle<Perfil>()
+    }
+
+    /** Migración 011: las monedas que salen en el selector de Anotar (hasta 2, códigos como "USD"). */
+    suspend fun actualizarMonedasFavoritas(id: String, codigos: List<String>): Result<Perfil> = llamada {
+        supabase.from("perfil").update(
+            buildJsonObject { put("monedas_favoritas", JsonArray(codigos.map { JsonPrimitive(it) })) },
+        ) {
             filter { eq("id", id) }
             select()
         }.decodeSingle<Perfil>()
