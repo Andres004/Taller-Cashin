@@ -1,5 +1,6 @@
 package org.ucb.cashin.util
 
+import org.ucb.cashin.model.Divisa
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -50,7 +51,17 @@ object Formato {
     fun montoConSigno(valor: BigDecimal, esGasto: Boolean, moneda: String = "BOB"): String =
         (if (esGasto) "- " else "+ ") + monto(valor, moneda)
 
-    fun simboloMoneda(moneda: String): String = if (moneda == "USD") "\$us" else "Bs"
+    /** "BOB" → "Bs", "USD" → "$us", "EUR" → "€"… (ver [Divisa]). */
+    fun simboloMoneda(moneda: String): String = Divisa.desdeCodigo(moneda)?.simbolo ?: "Bs"
+
+    /** Tipo de cambio en Bs: "12,06"; si vale menos de 1 Bs, con 4 decimales ("0,0075"). */
+    fun tasa(valor: BigDecimal): String {
+        val patron = if (valor < BigDecimal.ONE) "#,##0.0000" else "#,##0.00"
+        return "Bs " + DecimalFormat(patron, simbolos).format(valor)
+    }
+
+    /** "16/12" para decir de qué día es un tipo de cambio. */
+    fun diaMes(fecha: LocalDate): String = fecha.format(formatoDiaMes)
 
     /**
      * Convierte lo que el usuario escribe ("20", "20,5", "1.250,50", "20.5") a BigDecimal.
@@ -78,6 +89,7 @@ object Formato {
     private val mesAnio = DateTimeFormatter.ofPattern("MMMM yyyy", LOCALE_BO)
     private val soloMes = DateTimeFormatter.ofPattern("MMMM", LOCALE_BO)
     private val hora = DateTimeFormatter.ofPattern("HH:mm", LOCALE_BO)
+    private val formatoDiaMes = DateTimeFormatter.ofPattern("dd/MM", LOCALE_BO)
 
     fun hoy(): LocalDate = LocalDate.now(ZONA_BOLIVIA)
 

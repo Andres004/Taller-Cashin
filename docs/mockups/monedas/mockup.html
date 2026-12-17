@@ -1,0 +1,221 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cashin · Monedas favoritas</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--crema:#FCF7EA;--tarjeta:#FFFCF3;--campo:#FDF9EE;--borde:#CCC8BE;--vo:#2B5333;--vp:#075D36;--verde:#6D9A5A;--vm:#56A34D;--vc:#B4D5AA;--nar:#E08A2C;--narc:#FDE7CF;--rojo:#C0473A;--ing:#2E7D32;--gris:#6B6F68}
+*{box-sizing:border-box}body{margin:0;font-family:Poppins,sans-serif;color:var(--vo);background:#efe9da}
+@page{size:1240px 1000px;margin:0}
+.page{width:1240px;height:1000px;padding:36px 40px;page-break-after:always;overflow:hidden;background:#efe9da}
+h1{font-size:28px;margin:0 0 4px;color:var(--vp)}h2{font-size:22px;margin:0 0 2px;color:var(--vp)}
+.sub{color:var(--gris);font-size:14px;margin:0 0 20px}
+.row{display:flex;gap:26px;align-items:flex-start}
+.col{width:270px}
+.lbl{font-weight:700;font-size:14px;margin-bottom:8px}.lbl span{display:inline-block;background:var(--nar);color:#fff;border-radius:8px;padding:1px 8px;margin-right:6px;font-size:12px}
+.lbl.antes span{background:var(--gris)}
+.phone{width:270px;height:600px;border:7px solid var(--vo);border-radius:30px;background:var(--crema);overflow:hidden;position:relative;font-size:11px}
+.scr{padding:12px;display:flex;flex-direction:column;gap:9px;height:100%}
+.top{font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.stats{display:flex;gap:5px}.chipx{background:var(--narc);color:var(--nar);border-radius:10px;padding:1px 6px;font-weight:700;font-size:9.5px}
+.seg{display:flex;background:var(--campo);border:1.5px solid var(--borde);border-radius:16px;padding:3px}
+.seg div{flex:1;text-align:center;padding:6px 0;border-radius:13px;font-weight:500;color:var(--gris)}
+.seg .on{background:var(--vc);color:var(--vp);font-weight:700}
+.seg.tipo .on.g{background:var(--rojo);color:#fff}
+.field{background:var(--campo);border:1.5px solid var(--borde);border-radius:16px;padding:9px 12px}
+.monto{font-size:28px;font-weight:700;display:flex;align-items:center;gap:6px}
+.monto .sim{font-size:18px;color:var(--gris)}
+.conv{background:var(--narc);border-radius:12px;padding:6px 9px;font-size:10.5px;color:var(--vo)}
+.conv b{color:var(--nar)}
+.cats{display:flex;flex-wrap:wrap;gap:5px}.cat{border:1.5px solid var(--borde);border-radius:12px;padding:4px 7px;background:var(--tarjeta);font-size:10px}.cat.on{background:var(--vc);border-color:var(--verde);font-weight:600}
+.btn{margin-top:auto;background:var(--verde);color:#fff;text-align:center;font-weight:700;padding:11px;border-radius:16px;box-shadow:0 4px 0 var(--vp);font-size:13px}
+.cashi{display:flex;gap:6px;align-items:flex-start}.av{width:30px;height:30px;border-radius:50%;background:var(--narc);display:grid;place-items:center;font-size:16px;flex:none}
+.bub{background:var(--tarjeta);border:1.5px solid var(--borde);border-radius:12px;padding:6px 8px;font-size:10.5px}
+.notes{font-size:11.5px;color:var(--vo);margin-top:10px;padding-left:16px}.notes li{margin-bottom:3px}
+.pref{display:flex;align-items:center;gap:3px;background:var(--vc);border-radius:11px;padding:3px 8px;font-size:14px;font-weight:700;color:var(--vp)}
+.flags{display:flex;gap:6px}.flag{flex:1;border:2px solid var(--borde);border-radius:14px;background:var(--tarjeta);text-align:center;padding:6px 0;box-shadow:0 3px 0 var(--borde)}
+.flag .e{font-size:18px}.flag.on{border-color:var(--verde);background:var(--vc);box-shadow:0 3px 0 var(--vp)}
+.card{background:var(--tarjeta);border:2px solid var(--borde);border-radius:18px;padding:9px;box-shadow:0 3px 0 var(--borde)}
+.it{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #eee6d3}
+.it:last-child{border:0}.it .e{font-size:18px}.it .n{flex:1}.chk{width:18px;height:18px;border-radius:6px;border:2px solid var(--borde)}
+.chk.on{background:var(--verde);border-color:var(--verde);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.dis{opacity:.4}
+.slot{flex:1;border:2px dashed var(--verde);border-radius:16px;text-align:center;padding:10px 4px;background:var(--tarjeta)}
+.slot.full{border-style:solid;box-shadow:0 3px 0 var(--vp)}
+.reg{display:flex;align-items:center;gap:8px;background:var(--tarjeta);border-radius:14px;padding:7px;border:1.5px solid var(--borde)}
+.ic{width:28px;height:28px;border-radius:50%;background:var(--vc);display:grid;place-items:center;font-size:13px}
+.amt{font-weight:700;text-align:right}.amt.g{color:var(--rojo)}.amt small{display:block;font-weight:500;color:var(--gris);font-size:9.5px}
+.badge{background:var(--narc);color:var(--nar);border-radius:6px;padding:0 4px;font-size:9px;font-weight:700;margin-left:4px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--tarjeta);border-radius:22px 22px 0 0;padding:12px;box-shadow:0 -6px 20px rgba(0,0,0,.15)}
+.dim{position:absolute;inset:0;background:rgba(43,83,51,.35)}
+.tag{display:inline-block;font-size:10px;color:var(--gris);border:1px solid var(--borde);border-radius:8px;padding:0 6px}
+.reco{border:3px solid var(--nar);border-radius:36px}
+</style></head><body>
+
+<!-- PAGINA 1: ANOTAR -->
+<div class="page">
+<h1>Monedas favoritas · Pantalla Anotar</h1>
+<p class="sub">Elige cómo se cambia de moneda al anotar. Bs siempre está; las otras 2 son las favoritas del usuario. Tipos de cambio de ejemplo.</p>
+<div class="row">
+ <div class="col"><div class="lbl antes"><span>ANTES</span>Hoy</div>
+  <div class="phone"><div class="scr">
+   <div class="top">Anotar<div class="stats"><span class="chipx">🔥 4</span><span class="chipx">⚡ 320</span></div></div>
+   <div class="cashi"><div class="av">🐶</div><div class="bub">¿Qué anotamos hoy?</div></div>
+   <div class="seg tipo"><div class="on g">Gasto</div><div>Ingreso</div></div>
+   <div class="field"><div style="font-size:10px;color:var(--gris)">Monto</div><div class="monto"><span class="sim">Bs</span>241,20</div></div>
+   <div style="font-weight:600">Categoría</div><div class="cats"><span class="cat on">🍽 Alimentación</span><span class="cat">🚌 Transporte</span><span class="cat">🏠 Hogar</span></div>
+   <div style="font-weight:600">Medio de pago</div><div class="cats"><span class="cat on">Efectivo</span><span class="cat">QR</span><span class="cat">Tarjeta</span></div>
+   <div class="btn">Guardar</div></div></div>
+  <ul class="notes"><li>Solo se anota en Bs.</li><li>El switch "Bs | $us" de Perfil solo cambia el símbolo, no convierte.</li></ul>
+ </div>
+
+ <div class="col"><div class="lbl"><span>A</span>Switch encima del monto</div>
+  <div class="phone reco"><div class="scr">
+   <div class="top">Anotar<div class="stats"><span class="chipx">🔥 4</span><span class="chipx">⚡ 320</span></div></div>
+   <div class="seg tipo"><div class="on g">Gasto</div><div>Ingreso</div></div>
+   <div class="seg"><div>Bs</div><div class="on">🇺🇸 $us</div><div>🇪🇺 €</div></div>
+   <div class="field"><div style="font-size:10px;color:var(--gris)">Monto</div><div class="monto"><span class="sim">$us</span>20,00</div></div>
+   <div class="conv">≈ <b>Bs 241,20</b> · 1 $us = Bs 12,06 · hoy</div>
+   <div style="font-weight:600">Categoría</div><div class="cats"><span class="cat on">🍽 Alimentación</span><span class="cat">🚌 Transporte</span><span class="cat">🏠 Hogar</span></div>
+   <div style="font-weight:600">Medio de pago</div><div class="cats"><span class="cat">Efectivo</span><span class="cat on">Tarjeta</span></div>
+   <div class="btn">Guardar</div></div></div>
+  <ul class="notes"><li>Igual al switch Gasto/Ingreso: se entiende sin explicar.</li><li>La conversión aparece al instante debajo.</li><li><b>Recomendada.</b></li></ul>
+ </div>
+
+ <div class="col"><div class="lbl"><span>B</span>Moneda dentro del campo</div>
+  <div class="phone"><div class="scr">
+   <div class="top">Anotar<div class="stats"><span class="chipx">🔥 4</span><span class="chipx">⚡ 320</span></div></div>
+   <div class="seg tipo"><div class="on g">Gasto</div><div>Ingreso</div></div>
+   <div class="field"><div style="font-size:10px;color:var(--gris)">Monto</div><div class="monto"><span class="pref">🇺🇸 $us ▾</span>20,00</div></div>
+   <div class="conv">≈ <b>Bs 241,20</b> · 1 $us = Bs 12,06</div>
+   <div style="font-weight:600">Categoría</div><div class="cats"><span class="cat on">🍽 Alimentación</span><span class="cat">🚌 Transporte</span></div>
+   <div class="btn">Guardar</div></div>
+   <div class="dim"></div>
+   <div class="sheet"><div style="font-weight:700;font-size:13px;margin-bottom:6px">¿En qué moneda?</div>
+    <div class="it"><span class="e">🇧🇴</span><span class="n">Bolivianos</span><span class="chk"></span></div>
+    <div class="it"><span class="e">🇺🇸</span><span class="n">Dólares</span><span class="chk on">✓</span></div>
+    <div class="it"><span class="e">🇪🇺</span><span class="n">Euros</span><span class="chk"></span></div></div>
+  </div>
+  <ul class="notes"><li>Ocupa menos espacio.</li><li>Pero cuesta un toque más y se ve menos.</li></ul>
+ </div>
+
+ <div class="col"><div class="lbl"><span>C</span>Banderas tipo botón</div>
+  <div class="phone"><div class="scr">
+   <div class="top">Anotar<div class="stats"><span class="chipx">🔥 4</span><span class="chipx">⚡ 320</span></div></div>
+   <div class="seg tipo"><div class="on g">Gasto</div><div>Ingreso</div></div>
+   <div class="field"><div style="font-size:10px;color:var(--gris)">Monto</div><div class="monto"><span class="sim">$us</span>20,00</div></div>
+   <div class="flags"><div class="flag"><div class="e">🇧🇴</div>Bs</div><div class="flag on"><div class="e">🇺🇸</div>$us</div><div class="flag"><div class="e">🇪🇺</div>€</div></div>
+   <div class="cashi"><div class="av">🐶</div><div class="bub">Eso son <b style="color:var(--nar)">Bs 241,20</b>. ¡Lo guardo en bolivianos!</div></div>
+   <div style="font-weight:600">Categoría</div><div class="cats"><span class="cat on">🍽 Alimentación</span><span class="cat">🚌 Transporte</span></div>
+   <div class="btn">Guardar</div></div></div>
+  <ul class="notes"><li>Más "de juego": botones 3D y Cashi dice la conversión.</li><li>Ocupa más alto en pantalla.</li></ul>
+ </div>
+</div></div>
+
+<!-- PAGINA 2: PERFIL -->
+<div class="page">
+<h1>Elegir las 2 monedas favoritas · Perfil</h1>
+<p class="sub">Reemplaza el switch "Bs | $us" de Editar perfil, que hoy solo cambia el símbolo.</p>
+<div class="row">
+ <div class="col"><div class="lbl antes"><span>ANTES</span>Editar perfil</div>
+  <div class="phone"><div class="scr">
+   <div class="top">← Editar perfil</div>
+   <div style="text-align:center"><div class="av" style="width:64px;height:64px;font-size:32px;margin:6px auto">🐶</div></div>
+   <div class="field">Carlos</div>
+   <div style="font-weight:600">Moneda</div>
+   <div class="seg"><div>Bs</div><div class="on">$us</div></div>
+   <div class="btn">Guardar</div></div></div>
+  <ul class="notes"><li>Solo cambia el símbolo que se muestra.</li></ul>
+ </div>
+
+ <div class="col"><div class="lbl"><span>1</span>Lista con casillas (máx. 2)</div>
+  <div class="phone reco"><div class="scr">
+   <div class="top">← Mis monedas</div>
+   <div class="cashi"><div class="av">🐶</div><div class="bub">Elige hasta <b>2</b> monedas. Bs siempre está.</div></div>
+   <div class="card">
+    <div class="it"><span class="e">🇺🇸</span><span class="n">Dólar <span class="tag">$us</span></span><span class="chk on">✓</span></div>
+    <div class="it"><span class="e">🇪🇺</span><span class="n">Euro <span class="tag">€</span></span><span class="chk on">✓</span></div>
+    <div class="it dis"><span class="e">🇧🇷</span><span class="n">Real <span class="tag">R$</span></span><span class="chk"></span></div>
+    <div class="it dis"><span class="e">🇦🇷</span><span class="n">Peso argentino</span><span class="chk"></span></div>
+    <div class="it dis"><span class="e">🇨🇱</span><span class="n">Peso chileno</span><span class="chk"></span></div>
+    <div class="it dis"><span class="e">🇵🇪</span><span class="n">Sol</span><span class="chk"></span></div>
+    <div class="it dis"><span class="e">🇨🇳</span><span class="n">Yuan</span><span class="chk"></span></div>
+   </div>
+   <div style="font-size:10px;color:var(--gris);text-align:center">Quita una para elegir otra</div>
+   <div class="btn">Guardar</div></div></div>
+  <ul class="notes"><li>Simple: se ve toda la lista de una vez.</li><li><b>Recomendada.</b></li></ul>
+ </div>
+
+ <div class="col"><div class="lbl"><span>2</span>Dos espacios para llenar</div>
+  <div class="phone"><div class="scr">
+   <div class="top">← Mis monedas</div>
+   <div class="cashi"><div class="av">🐶</div><div class="bub">Tus monedas para anotar rápido</div></div>
+   <div style="display:flex;gap:8px">
+    <div class="slot full"><div style="font-size:24px">🇺🇸</div><b>Dólar</b><div class="tag">Cambiar</div></div>
+    <div class="slot"><div style="font-size:24px;color:var(--verde)">＋</div><b>Agregar</b></div>
+   </div>
+   <div class="conv">Vista previa del switch: <b>Bs | $us</b></div>
+   <div class="btn">Guardar</div></div>
+   <div class="dim"></div>
+   <div class="sheet"><div style="font-weight:700;font-size:13px;margin-bottom:6px">Elige una moneda</div>
+    <div class="it"><span class="e">🇪🇺</span><span class="n">Euro</span></div>
+    <div class="it"><span class="e">🇧🇷</span><span class="n">Real</span></div>
+    <div class="it"><span class="e">🇦🇷</span><span class="n">Peso argentino</span></div></div>
+  </div>
+  <ul class="notes"><li>Más visual y deja claro el límite de 2.</li><li>Un paso más para elegir.</li></ul>
+ </div>
+
+ <div class="col"><div class="lbl"><span>·</span>Dónde se entra</div>
+  <div class="phone"><div class="scr">
+   <div class="top">Perfil</div>
+   <div class="card"><div class="it"><span class="e">🏷</span><span class="n">Mis categorías</span>›</div>
+   <div class="it"><span class="e">💱</span><span class="n">Mis monedas <span class="badge">$us · €</span></span>›</div>
+   <div class="it"><span class="e">📅</span><span class="n">Pagos planificados</span>›</div>
+   <div class="it"><span class="e">🤝</span><span class="n">Deudas</span>›</div></div>
+   <div style="font-size:10px;color:var(--gris)">Y en lugar de la tarjeta del simulador:</div>
+   <div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><b>Dólar hoy</b><div style="font-size:10px;color:var(--gris)">actualizado 17/12</div></div><div style="font-size:18px;font-weight:700;color:var(--nar)">Bs 12,06</div></div>
+  </div></div>
+  <ul class="notes"><li>Nueva opción en el menú de Perfil.</li><li>La tarjeta "Dólar hoy" va en Inicio (opcional).</li></ul>
+ </div>
+</div></div>
+
+<!-- PAGINA 3: HISTORIAL Y ESTADOS -->
+<div class="page">
+<h1>Historial y estados especiales</h1>
+<p class="sub">El monto se guarda en Bs; la moneda original se muestra como dato extra.</p>
+<div class="row">
+ <div class="col"><div class="lbl"><span>i</span>Historial: monto original abajo</div>
+  <div class="phone reco"><div class="scr">
+   <div class="top">Historial</div><div style="font-weight:700;color:var(--gris);font-size:10px">HOY</div>
+   <div class="reg"><div class="ic">🍽</div><div style="flex:1"><b>Alimentación</b><div style="color:var(--gris);font-size:9.5px">13:20 · cena</div></div><div class="amt g">− Bs 241,20<small>$us 20,00</small></div></div>
+   <div class="reg"><div class="ic">🚌</div><div style="flex:1"><b>Transporte</b><div style="color:var(--gris);font-size:9.5px">08:05</div></div><div class="amt g">− Bs 3,50</div></div>
+   <div class="reg"><div class="ic">💼</div><div style="flex:1"><b>Freelance</b><div style="color:var(--gris);font-size:9.5px">08:00</div></div><div class="amt" style="color:var(--ing)">+ Bs 675,00<small>€ 50,00</small></div></div>
+  </div></div>
+  <ul class="notes"><li>Las anotaciones en Bs no cambian.</li><li><b>Recomendada.</b></li></ul>
+ </div>
+ <div class="col"><div class="lbl"><span>ii</span>Historial: etiqueta de moneda</div>
+  <div class="phone"><div class="scr">
+   <div class="top">Historial</div><div style="font-weight:700;color:var(--gris);font-size:10px">HOY</div>
+   <div class="reg"><div class="ic">🍽</div><div style="flex:1"><b>Alimentación<span class="badge">USD</span></b><div style="color:var(--gris);font-size:9.5px">13:20 · $us 20,00</div></div><div class="amt g">− Bs 241,20</div></div>
+   <div class="reg"><div class="ic">🚌</div><div style="flex:1"><b>Transporte</b><div style="color:var(--gris);font-size:9.5px">08:05</div></div><div class="amt g">− Bs 3,50</div></div>
+   <div class="reg"><div class="ic">💼</div><div style="flex:1"><b>Freelance<span class="badge">EUR</span></b><div style="color:var(--gris);font-size:9.5px">08:00 · € 50,00</div></div><div class="amt" style="color:var(--ing)">+ Bs 675,00</div></div>
+  </div></div>
+  <ul class="notes"><li>Se distingue de lejos, pero la fila queda más cargada.</li></ul>
+ </div>
+ <div class="col"><div class="lbl"><span>!</span>Sin internet (usa el último valor)</div>
+  <div class="phone"><div class="scr">
+   <div class="top">Anotar</div>
+   <div class="seg"><div>Bs</div><div class="on">🇺🇸 $us</div><div>🇪🇺 €</div></div>
+   <div class="field"><div class="monto"><span class="sim">$us</span>20,00</div></div>
+   <div class="conv" style="background:var(--campo);border:1.5px dashed var(--nar)">≈ <b>Bs 240,80</b> · 1 $us = Bs 12,04<br>Usando el valor del 16/12 (sin conexión)</div>
+   <div class="btn">Guardar</div></div></div>
+  <ul class="notes"><li>Siempre dice de qué día es el valor.</li></ul>
+ </div>
+ <div class="col"><div class="lbl"><span>!</span>Nunca se obtuvo un valor</div>
+  <div class="phone"><div class="scr">
+   <div class="top">Anotar</div>
+   <div class="seg"><div class="on">Bs</div><div class="dis">🇺🇸 $us</div><div class="dis">🇪🇺 €</div></div>
+   <div class="cashi"><div class="av">🐶</div><div class="bub">No pude traer el tipo de cambio. Anota en Bs por ahora o <b style="color:var(--verde)">reintenta</b>.</div></div>
+   <div class="field"><div class="monto"><span class="sim">Bs</span>0,00</div></div>
+   <div class="btn">Guardar</div></div></div>
+  <ul class="notes"><li>No se bloquea la anotación: solo las otras monedas.</li></ul>
+ </div>
+</div></div>
+</body></html>

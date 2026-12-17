@@ -24,6 +24,7 @@ import org.ucb.cashin.data.RegistroRepository
 import org.ucb.cashin.data.RenovadorDesafios
 import org.ucb.cashin.data.ReporteRepository
 import org.ucb.cashin.data.ResumenRepository
+import org.ucb.cashin.data.TipoCambioRepository
 import org.ucb.cashin.notificaciones.RecordatorioLocal
 import org.ucb.cashin.widget.AlmacenWidget
 
@@ -76,6 +77,8 @@ class AppContainer(private val recursos: Resources, contexto: Context) {
     val recordatorio: RecordatorioLocal = RecordatorioLocal(contexto.applicationContext)
     val preferenciasCuenta: PreferenciasCuenta = PreferenciasCuenta(contexto.applicationContext)
 
+    // Monedas favoritas: tipo de cambio del día (una consulta al día, guardada en el teléfono).
+    val tipoCambioRepository: TipoCambioRepository by lazy { TipoCambioRepository(preferenciasCuenta) }
     // Anotar rápido: lo que muestra el widget de la pantalla de inicio.
     val almacenWidget: AlmacenWidget = AlmacenWidget(contexto.applicationContext)
 

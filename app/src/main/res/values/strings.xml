@@ -1283,6 +1283,32 @@
     <string name="resumen_momento_favorito_corto">Momento favorito: %1$s</string>
     <string name="resumen_pagos_fijos_corto">Pagos fijos: %1$d</string>
 
+    <!-- Monedas favoritas: anotar en otras monedas (se guarda en Bs) -->
+    <string name="monedas_titulo">Mis monedas</string>
+    <string name="monedas_bs">Bs</string>
+    <string name="monedas_solo_bs">Solo Bs</string>
+    <string name="monedas_cashi">Elige hasta 2 monedas para anotar rápido. Bs siempre está.</string>
+    <string name="monedas_ayuda">Aparecerán junto a Bs al anotar. Yo lo convierto a bolivianos.</string>
+    <string name="monedas_quita_una">Quita una para elegir otra</string>
+    <string name="monedas_guardar">Guardar</string>
+    <string name="monedas_guardadas">Monedas guardadas</string>
+    <string name="monedas_atribucion">Tipos de cambio por ExchangeRate-API (exchangerate-api.com)</string>
+    <string name="monedas_linea">%1$s · 1 %2$s = %3$s · %4$s</string>
+    <string name="monedas_aproximado">≈ %1$s</string>
+    <string name="monedas_escribe_monto">Escribe el monto</string>
+    <string name="monedas_hoy">hoy</string>
+    <string name="monedas_valor_sin_conexion">valor del %1$s (sin conexión)</string>
+    <string name="monedas_buscando">Buscando el tipo de cambio…</string>
+    <string name="monedas_sin_tipo_cambio">No tengo el tipo de cambio. Anota en Bs o reintenta.</string>
+    <string name="monedas_aviso_sin_tipo_cambio">No pude traer el tipo de cambio. Por ahora anota en Bs.</string>
+    <string name="monedas_monto_muy_chico">En bolivianos queda en 0. Escribe un monto mayor.</string>
+    <string name="divisa_usd">Dólar estadounidense</string>
+    <string name="divisa_eur">Euro</string>
+    <string name="divisa_brl">Real brasileño</string>
+    <string name="divisa_ars">Peso argentino</string>
+    <string name="divisa_clp">Peso chileno</string>
+    <string name="divisa_pen">Sol peruano</string>
+    <string name="divisa_cny">Yuan chino</string>
     <!-- Anotar rápido: widget de la pantalla de inicio -->
     <string name="widget_nombre">Cashin · Anotar rápido</string>
     <string name="widget_descripcion">Anota un gasto o un ingreso sin abrir la app y mira cómo va tu mes.</string>

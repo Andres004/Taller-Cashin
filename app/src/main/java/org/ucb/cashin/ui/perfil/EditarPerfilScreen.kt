@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,14 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,8 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -52,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.ucb.cashin.R
-import org.ucb.cashin.model.Moneda
+import org.ucb.cashin.model.Divisa
 import org.ucb.cashin.ui.components.CashinBoton
 import org.ucb.cashin.ui.components.CashinCampoTexto
 import org.ucb.cashin.ui.components.CashinTopBar
@@ -71,6 +67,7 @@ fun EditarPerfilScreen(
     onAtras: () -> Unit,
     onGuardado: () -> Unit,
     onCambiarContrasena: () -> Unit,
+    onMisMonedas: () -> Unit = {},
     viewModel: EditarPerfilViewModel = viewModel(factory = EditarPerfilViewModel.Factory),
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,7 +79,7 @@ fun EditarPerfilScreen(
         onReintentar = viewModel::cargar,
         onAvatar = viewModel::onAvatar,
         onNombre = viewModel::onNombre,
-        onMoneda = viewModel::onMoneda,
+        onMisMonedas = onMisMonedas,
         onDiaCobro = viewModel::onDiaCobro,
         onCambiarContrasena = onCambiarContrasena,
         onGuardar = viewModel::guardar,
@@ -96,7 +93,7 @@ fun EditarPerfilContenido(
     onReintentar: () -> Unit,
     onAvatar: (AvatarCashi) -> Unit,
     onNombre: (String) -> Unit,
-    onMoneda: (Moneda) -> Unit,
+    onMisMonedas: () -> Unit,
     onDiaCobro: (Int?) -> Unit,
     onCambiarContrasena: () -> Unit,
     onGuardar: () -> Unit,
@@ -132,8 +129,9 @@ fun EditarPerfilContenido(
                         capitalizar = true,
                     )
 
+                    // Antes era "Bs | $us" (solo cambiaba el símbolo). Ahora lleva a las monedas favoritas.
                     Etiqueta(stringResource(R.string.editar_perfil_moneda))
-                    SelectorMoneda(estado.moneda, onMoneda)
+                    FilaMisMonedas(favoritas = estado.perfil?.monedasFavoritas.orEmpty(), onClick = onMisMonedas)
 
                     Etiqueta(stringResource(R.string.editar_perfil_dia_cobro))
                     Row(horizontalArrangement = Arrangement.spacedBy(Espacio.xs)) {
@@ -220,35 +218,37 @@ private fun ChipDia(texto: String, elegido: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** "Bs | $us" como control segmentado. */
+/** "Mis monedas · $us · €" con flecha: abre la pantalla de monedas favoritas. */
 @Composable
-private fun SelectorMoneda(moneda: Moneda, onMoneda: (Moneda) -> Unit) {
+private fun FilaMisMonedas(favoritas: List<String>, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(modifier = Modifier.padding(3.dp)) {
-            Moneda.entries.forEach { opcion ->
-                val elegida = opcion == moneda
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (elegida) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                        .selectable(selected = elegida, role = Role.RadioButton, onClick = { onMoneda(opcion) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(if (opcion == Moneda.BOB) R.string.editar_perfil_moneda_bob else R.string.editar_perfil_moneda_usd),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (elegida) FontWeight.Bold else FontWeight.Medium,
-                        color = if (elegida) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = Espacio.m),
+        ) {
+            Icon(Icons.Outlined.CurrencyExchange, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+            Text(
+                text = stringResource(R.string.monedas_titulo),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = Divisa.favoritasDe(favoritas).joinToString(" · ") { it.simbolo }.ifEmpty { stringResource(R.string.monedas_solo_bs) },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -318,7 +318,7 @@ private fun DialogoDia(onConfirmar: (Int) -> Unit, onCancelar: () -> Unit) {
 private fun EditarPerfilPreview() = CashinTheme {
     EditarPerfilContenido(
         estado = EditarPerfilUiState(avatar = AvatarCashi.COOL, nombre = "Andres", diaCobro = 15, cargando = false),
-        onAtras = {}, onReintentar = {}, onAvatar = {}, onNombre = {}, onMoneda = {}, onDiaCobro = {},
+        onAtras = {}, onReintentar = {}, onAvatar = {}, onNombre = {}, onMisMonedas = {}, onDiaCobro = {},
         onCambiarContrasena = {}, onGuardar = {},
     )
 }

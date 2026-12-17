@@ -82,11 +82,23 @@ fun FilaRegistro(
                 )
             }
 
-            Text(
-                text = Formato.montoConSigno(registro.monto, esGasto),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (esGasto) CashinColores.gasto else CashinColores.ingreso,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = Formato.montoConSigno(registro.monto, esGasto),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (esGasto) CashinColores.gasto else CashinColores.ingreso,
+                )
+                // Anotado en otra moneda: el monto que se escribió, debajo del monto en Bs.
+                val original = registro.montoOriginal
+                val moneda = registro.monedaOriginal
+                if (original != null && moneda != null) {
+                    Text(
+                        text = Formato.monto(original, moneda),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
@@ -106,4 +118,4 @@ private fun FilaRegistroPreview() = CashinTheme {
         ),
         categoria = Categoria(id = "c", nombre = "Alimentación", tipo = TipoRegistro.GASTO, icono = "restaurant", color = "#E08A2C"),
     )
-}
+}

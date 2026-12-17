@@ -2,6 +2,8 @@
 
 package org.ucb.cashin.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -33,6 +35,8 @@ data class Perfil(
     @SerialName("creado_en") val creadoEn: Instant? = null,
     /** Migración 010: qué día del mes le pagan (1 a 31). Null si no lo dijo. */
     @SerialName("dia_cobro") val diaCobro: Int? = null,
+    /** Migración 011: hasta 2 monedas para anotar rápido (códigos como "USD"). */
+    @SerialName("monedas_favoritas") val monedasFavoritas: List<String> = listOf("USD"),
 ) {
     /** Nivel = xp / 200 + 1 (Maestro §7.3). */
     val nivel: Int get() = xp / XP_POR_NIVEL + 1
@@ -112,8 +116,16 @@ data class Registro(
     @SerialName("fecha_hora") val fechaHora: Instant,
     val nota: String? = null,
     @SerialName("creado_en") val creadoEn: Instant? = null,
+    /** Migración 011: si se anotó en otra moneda, cuál ("USD") y cuánto en ella. [monto] siempre está en Bs. */
+    @SerialName("moneda_original") val monedaOriginal: String? = null,
+    @SerialName("monto_original") val montoOriginal: BigDecimal? = null,
 )
 
+/**
+ * [monedaOriginal] y [montoOriginal] solo se envían si tienen valor: así anotar en Bs
+ * funciona aunque la migración 011 todavía no esté ejecutada.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class NuevoRegistro(
     @SerialName("categoria_id") val categoriaId: String,
@@ -123,6 +135,8 @@ data class NuevoRegistro(
     @SerialName("fecha_hora") val fechaHora: Instant = Instant.now(),
     val nota: String? = null,
     @SerialName("planificado_id") val planificadoId: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("moneda_original") val monedaOriginal: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("monto_original") val montoOriginal: BigDecimal? = null,
 )
 
 /** Tabla `registro_planificado`: pago o ingreso esperado. */
@@ -297,4 +311,4 @@ data class Desafio(
      * los pagos planificados. Null = regla anterior, en la que cuenta todo (006_desafios_sin_fijos.sql).
      */
     @SerialName("categorias_excluidas") val categoriasExcluidas: List<String>? = null,
-)
+)

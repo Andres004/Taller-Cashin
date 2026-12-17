@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.GridView
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.ucb.cashin.R
+import org.ucb.cashin.model.Divisa
 import org.ucb.cashin.model.EstadisticasPerfil
 import org.ucb.cashin.model.Perfil
 import org.ucb.cashin.prediccion.AjusteRecordatorio
@@ -73,7 +75,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 /** Opciones del menú del Perfil. Cada una abre la pantalla de su módulo. */
-enum class OpcionPerfil { MIS_CATEGORIAS, PLANIFICADOS, DEUDAS, DESAFIOS, REPORTES, SIMULADOR, RESUMEN_ANUAL, RECORDATORIO }
+enum class OpcionPerfil { MIS_CATEGORIAS, MIS_MONEDAS, PLANIFICADOS, DEUDAS, DESAFIOS, REPORTES, SIMULADOR, RESUMEN_ANUAL, RECORDATORIO }
 
 /**
  * HU-05: perfil con avatar, nombre, correo, nivel, racha y "Tus números". El lápiz abre
@@ -147,7 +149,7 @@ fun PerfilContenido(
                     TarjetaNivel(estado.perfil)
                     TusNumeros(estado.estadisticas, estado.perfil.rachaMaxima)
                     TarjetaAhorrado(estado.estadisticas?.totalAhorrado)
-                    MenuPerfil(estado.recordatorio, onOpcion)
+                    MenuPerfil(estado.recordatorio, estado.perfil?.monedasFavoritas.orEmpty(), onOpcion)
                     TarjetaAnotarRapido()
                 }
             }
@@ -359,7 +361,7 @@ private fun TarjetaAhorrado(total: BigDecimal?) {
 
 /** Lista de opciones con ícono, nombre y una flecha ">". El recordatorio dice si está encendido. */
 @Composable
-private fun MenuPerfil(recordatorio: AjusteRecordatorio, onOpcion: (OpcionPerfil) -> Unit) {
+private fun MenuPerfil(recordatorio: AjusteRecordatorio, monedasFavoritas: List<String>, onOpcion: (OpcionPerfil) -> Unit) {
     val linea = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -372,7 +374,13 @@ private fun MenuPerfil(recordatorio: AjusteRecordatorio, onOpcion: (OpcionPerfil
                 if (indice > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = Espacio.m), color = linea)
                 FilaMenu(
                     opcion = opcion,
-                    detalle = if (opcion == OpcionPerfil.RECORDATORIO) textoRecordatorio(recordatorio) else null,
+                    detalle = when (opcion) {
+                        OpcionPerfil.RECORDATORIO -> textoRecordatorio(recordatorio)
+                        // "$us · €": las monedas que salen al anotar.
+                        OpcionPerfil.MIS_MONEDAS -> Divisa.favoritasDe(monedasFavoritas).joinToString(" · ") { it.simbolo }
+                            .ifEmpty { stringResource(R.string.monedas_solo_bs) }
+                        else -> null
+                    },
                     onClick = { onOpcion(opcion) },
                 )
             }
@@ -416,6 +424,7 @@ private fun FilaMenu(opcion: OpcionPerfil, detalle: String?, onClick: () -> Unit
 @StringRes
 private fun OpcionPerfil.etiqueta(): Int = when (this) {
     OpcionPerfil.MIS_CATEGORIAS -> R.string.perfil_mis_categorias
+    OpcionPerfil.MIS_MONEDAS -> R.string.monedas_titulo
     OpcionPerfil.PLANIFICADOS -> R.string.perfil_planificados
     OpcionPerfil.DEUDAS -> R.string.perfil_deudas
     OpcionPerfil.DESAFIOS -> R.string.perfil_desafios
@@ -427,6 +436,7 @@ private fun OpcionPerfil.etiqueta(): Int = when (this) {
 
 private fun OpcionPerfil.icono(): ImageVector = when (this) {
     OpcionPerfil.MIS_CATEGORIAS -> Icons.Outlined.GridView
+    OpcionPerfil.MIS_MONEDAS -> Icons.Outlined.CurrencyExchange
     OpcionPerfil.PLANIFICADOS -> Icons.Outlined.CalendarMonth
     OpcionPerfil.DEUDAS -> Icons.Outlined.SwapHoriz
     OpcionPerfil.DESAFIOS -> Icons.Outlined.EmojiEvents
