@@ -78,6 +78,8 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
     debugImplementation(libs.compose.ui.tooling)
+    // Widget de la pantalla de inicio: anotar un gasto o ingreso sin abrir la app
+    implementation(libs.glance.appwidget)
 
     // Supabase (Auth, base de datos y funciones) + motor HTTP
     implementation(platform(libs.supabase.bom))

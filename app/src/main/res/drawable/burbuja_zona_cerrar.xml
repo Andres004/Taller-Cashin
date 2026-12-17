@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La X para esconder la burbuja de Cashi al arrastrarla abajo. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/rojo_gasto" />
+    <stroke android:width="2dp" android:color="@color/blanco" />
+</shape>

@@ -1309,4 +1309,60 @@
     <string name="divisa_clp">Peso chileno</string>
     <string name="divisa_pen">Sol peruano</string>
     <string name="divisa_cny">Yuan chino</string>
+    <!-- Anotar rápido: widget de la pantalla de inicio -->
+    <string name="widget_nombre">Cashin · Anotar rápido</string>
+    <string name="widget_descripcion">Anota un gasto o un ingreso sin abrir la app y mira cómo va tu mes.</string>
+    <string name="widget_chico_titulo">Anota en un toque</string>
+    <string name="widget_sin_sesion_titulo">Inicia sesión en Cashin</string>
+    <string name="widget_sin_sesion_texto">y anota tus gastos desde aquí</string>
+    <string name="widget_abrir_cashin">Abrir Cashin</string>
+    <string name="widget_va_bien_titulo">¡Vas bien este mes!</string>
+    <string name="widget_ojo_titulo">Ojo con el gasto</string>
+    <string name="widget_salva_racha_titulo">¡Salva tu racha!</string>
+    <plurals name="widget_salva_racha_texto">
+        <item quantity="one">Anota algo hoy para no perder tu día de racha.</item>
+        <item quantity="other">Anota algo hoy para no perder tus %d días.</item>
+    </plurals>
+    <string name="widget_primer_gasto_titulo">¡Hola! ¿Anotamos algo?</string>
+    <string name="widget_primer_gasto_texto">Este mes todavía no anotaste gastos.</string>
+    <string name="widget_gastaste_de">Gastaste %1$s de %2$s</string>
+    <string name="widget_gastaste">Gastaste %1$s este mes</string>
+    <plurals name="widget_dias">
+        <item quantity="one">%d día</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <string name="widget_nivel">Nivel %d</string>
+
+    <!-- Anotar rápido: atajos al mantener presionado el ícono -->
+    <string name="atajo_gasto">Gasto</string>
+    <string name="atajo_gasto_largo">Anotar gasto</string>
+    <string name="atajo_ingreso">Ingreso</string>
+    <string name="atajo_ingreso_largo">Anotar ingreso</string>
+    <string name="atajo_voz">Con voz</string>
+    <string name="atajo_voz_largo">Dictar con voz</string>
+
+    <!-- Anotar rápido: burbuja de Cashi -->
+    <string name="burbuja_canal">Burbuja de Cashi</string>
+    <string name="burbuja_canal_desc">Mantiene a Cashi flotando para anotar rápido.</string>
+    <string name="burbuja_notif_titulo">Cashi está listo para anotar</string>
+    <string name="burbuja_notif_texto">Toca la burbuja para anotar un gasto o ingreso.</string>
+    <string name="burbuja_notif_anotar">Anotar gasto</string>
+    <string name="burbuja_notif_ocultar">Ocultar burbuja</string>
+    <string name="burbuja_descripcion">Burbuja de Cashi: toca para anotar</string>
+    <string name="burbuja_soltar">Suelta para ocultar</string>
+    <string name="burbuja_permiso_titulo">Un permiso y listo</string>
+    <string name="burbuja_permiso_texto">Para flotar sobre tus otras apps, Android pide activar «Mostrar sobre otras apps» para Cashin. Toca Ir a Ajustes, activa el interruptor y vuelve: la burbuja aparece sola.</string>
+    <string name="burbuja_permiso_ir">Ir a Ajustes</string>
+    <string name="burbuja_permiso_ahora_no">Ahora no</string>
+
+    <!-- Anotar rápido: tarjeta en Perfil -->
+    <string name="perfil_rapido_titulo">Anotar rápido</string>
+    <string name="perfil_rapido_texto">Anota un gasto o ingreso sin abrir toda la app.</string>
+    <string name="perfil_burbuja">Burbuja de Cashi</string>
+    <string name="perfil_burbuja_texto">Flota sobre tus apps; tócala para anotar.</string>
+    <string name="perfil_widget">Agregar el widget</string>
+    <string name="perfil_widget_texto">Ponlo en tu pantalla de inicio.</string>
+    <string name="perfil_widget_manual">Mantén presionada tu pantalla de inicio, toca Widgets y elige Cashin.</string>
+    <string name="perfil_atajos">Atajos del ícono</string>
+    <string name="perfil_atajos_texto">Mantén presionado el ícono de Cashin.</string>
 </resources>

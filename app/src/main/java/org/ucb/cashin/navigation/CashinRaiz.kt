@@ -2,7 +2,10 @@ package org.ucb.cashin.navigation
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import org.ucb.cashin.CashinApp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.ucb.cashin.data.EstadoSesion
@@ -19,6 +22,13 @@ import org.ucb.cashin.ui.inicio.SplashScreen
 @Composable
 fun CashinRaiz(sesionViewModel: SesionViewModel = viewModel(factory = SesionViewModel.Factory)) {
     val estado by sesionViewModel.estado.collectAsStateWithLifecycle()
+    val contexto = LocalContext.current
+    // Anotar rápido: al cerrar sesión el widget deja de mostrar los datos de la cuenta.
+    LaunchedEffect(estado) {
+        if (estado == EstadoSesion.SIN_SESION) {
+            (contexto.applicationContext as? CashinApp)?.container?.almacenWidget?.cerrarSesion()
+        }
+    }
     Crossfade(targetState = estado, label = "sesion") { actual ->
         when (actual) {
             EstadoSesion.CARGANDO -> SplashScreen()

@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Anotar por voz: el micrófono solo se usa mientras está abierta la hoja "Te escucho…". -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Burbuja de Cashi (opcional): flotar sobre otras apps y seguir activa con una notificación fija. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- El micrófono es opcional: sin él se sigue anotando a mano. -->
     <uses-feature
         android:name="android.hardware.microphone"
@@ -41,8 +45,44 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Atajos al mantener presionado el ícono: anotar gasto, ingreso o con voz. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/atajos" />
         </activity>
 
+        <!-- Anotar rápido: la hoja de Anotar sobre lo que se estaba usando (widget, burbuja y atajos). -->
+        <activity
+            android:name=".rapido.AnotarRapidoActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="org.ucb.cashin.rapido"
+            android:theme="@style/Theme.Cashin.Transparente"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Widget de la pantalla de inicio. -->
+        <receiver
+            android:name=".widget.CashinWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cashin_widget_info" />
+        </receiver>
+
+        <!-- Burbuja de Cashi: servicio con notificación fija mientras está activa. -->
+        <service
+            android:name=".burbuja.ServicioBurbuja"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Burbuja flotante que la persona activa para anotar un gasto o ingreso desde cualquier app" />
+        </service>
         <!-- Recordatorio diario: recibe la alarma y el reinicio del teléfono. -->
         <receiver
             android:name=".notificaciones.RecordatorioReceiver"

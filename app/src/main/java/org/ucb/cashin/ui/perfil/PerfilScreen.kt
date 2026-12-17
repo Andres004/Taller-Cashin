@@ -150,6 +150,7 @@ fun PerfilContenido(
                     TusNumeros(estado.estadisticas, estado.perfil.rachaMaxima)
                     TarjetaAhorrado(estado.estadisticas?.totalAhorrado)
                     MenuPerfil(estado.recordatorio, estado.perfil?.monedasFavoritas.orEmpty(), onOpcion)
+                    TarjetaAnotarRapido()
                 }
             }
 
@@ -459,4 +460,4 @@ private fun PerfilPreview() = CashinTheme {
         ),
         onReintentar = {}, onEditar = {}, onOpcion = {}, onCerrarSesion = {},
     )
-}
+}

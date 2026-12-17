@@ -7,4 +7,14 @@
         <item name="android:navigationBarColor">@color/crema</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <!-- Anotar rápido: ventana transparente; solo se ve la hoja de Anotar sobre lo que se estaba usando. -->
+    <style name="Theme.Cashin.Transparente" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

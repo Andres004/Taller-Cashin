@@ -27,11 +27,14 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -94,6 +97,8 @@ import org.ucb.cashin.ui.theme.VerdeClaro
 /**
  * HU-06 / HU-07: anotar un gasto o un ingreso.
  * HU-08: con un [registroId] abre la misma pantalla para corregir o borrar esa anotación.
+ * Anotar rápido (widget, burbuja y atajos): la misma pantalla dentro de una hoja, con una X
+ * ([onCerrar]), el tipo ya elegido ([tipoInicial]) y, si se pide, dictando desde el inicio.
  */
 @Composable
 fun AnotarScreen(
@@ -101,10 +106,22 @@ fun AnotarScreen(
     registroId: String? = null,
     onEliminado: () -> Unit = {},
     onAtras: (() -> Unit)? = null,
+    onCerrar: (() -> Unit)? = null,
+    tipoInicial: TipoRegistro? = null,
+    dictarAlAbrir: Boolean = false,
     viewModel: AnotarViewModel = viewModel(factory = AnotarViewModel.fabrica(registroId)),
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
-    var dictando by remember { mutableStateOf(false) }
+    var dictando by remember { mutableStateOf(dictarAlAbrir) }
+
+    // Solo la primera vez: si se vuelve a crear la pantalla, se respeta lo que ya eligió.
+    var tipoAplicado by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!tipoAplicado) {
+            tipoInicial?.let(viewModel::onTipoCambio)
+            tipoAplicado = true
+        }
+    }
 
     // Cada vez que se entra: las favoritas pueden haber cambiado en el Perfil.
     LaunchedEffect(Unit) { viewModel.cargarMonedas() }
@@ -137,6 +154,7 @@ fun AnotarScreen(
         onDictarVoz = { dictando = true },
         onMonedaCambio = viewModel::onMonedaCambio,
         onReintentarCotizacion = viewModel::cargarCotizacion,
+        onCerrar = onCerrar,
     )
 
     // "Dictar con voz": la frase solo llena el formulario; se guarda al tocar Guardar.
@@ -164,6 +182,8 @@ fun AnotarContenido(
     onDictarVoz: () -> Unit = {},
     onMonedaCambio: (Divisa?) -> Unit = {},
     onReintentarCotizacion: () -> Unit = {},
+    /** Anotar rápido: muestra una X arriba a la derecha para cerrar la hoja. */
+    onCerrar: (() -> Unit)? = null,
 ) {
     val foco = LocalFocusManager.current
     var confirmarEliminar by rememberSaveable { mutableStateOf(false) }
@@ -176,6 +196,17 @@ fun AnotarContenido(
         CashinTopBar(
             titulo = stringResource(if (estado.esEdicion) R.string.anotar_editar_titulo else R.string.nav_anotar),
             onAtras = onAtras,
+            acciones = {
+                if (onCerrar != null) {
+                    IconButton(onClick = onCerrar) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.accion_cerrar),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+            },
         )
 
         when {
@@ -712,4 +743,4 @@ private fun EditarPreview() = CashinTheme {
         onNotaCambio = {}, onGuardar = {}, onEliminar = {}, onReintentarCategorias = {},
         onReintentarRegistro = {}, onAtras = {},
     )
-}
+}
