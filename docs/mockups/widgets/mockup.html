@@ -1,0 +1,571 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cashin · Anotar rápido: widget, burbuja y atajos (v2)</title><style>
+@font-face{font-family:Poppins;font-weight:400;src:url(../../../app/src/main/res/font/poppins_regular.ttf)}
+@font-face{font-family:Poppins;font-weight:500;src:url(../../../app/src/main/res/font/poppins_medium.ttf)}
+@font-face{font-family:Poppins;font-weight:700;src:url(../../../app/src/main/res/font/poppins_bold.ttf)}
+@page{size:2040px 1330px;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#FCF7EA;color:#2B5333;font-family:Poppins,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pag{width:2040px;height:1330px;padding:26px 40px;page-break-after:always;overflow:hidden;position:relative}
+.pag:last-child{page-break-after:auto}
+h1{font-size:26px;margin:0 0 2px}.sub{margin:0 0 14px;font-size:15px;color:#6B6F68}
+.fila{display:flex;justify-content:space-between}
+section{width:360px;flex:none}
+h2{font-size:14px;margin:0 0 8px;padding:3px 12px;border-radius:12px;display:inline-block;background:#B4D5AA}
+h2.n{background:#FDE7CF}
+section ul{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45}
+.g{display:inline-flex;width:24px;height:24px;flex:none}.g svg{width:100%;height:100%;fill:currentColor}
+
+/* Celular */
+.tel{width:360px;height:800px;border:2px solid #2B5333;border-radius:26px;overflow:hidden;position:relative;background:#FCF7EA}
+.sb{position:absolute;top:0;left:0;right:0;height:28px;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-size:12.5px;font-weight:500;z-index:20;color:#FCF7EA}
+.sb.os{color:#2B5333}
+.sb .g{width:15px;height:15px;margin-left:3px}
+/* Escritorio */
+.esc{position:absolute;inset:0;background:linear-gradient(160deg,#56A34D 0%,#2B5333 70%,#075D36 100%)}
+.hora{position:absolute;top:46px;left:0;right:0;color:#FCF7EA;text-align:center}.hora b{font-size:52px;font-weight:500;display:block;line-height:1}.hora small{font-size:14px;opacity:.9}
+.apps{position:absolute;left:22px;right:22px;display:grid;grid-template-columns:repeat(4,1fr);row-gap:16px}
+.app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#FCF7EA}
+.ic{width:52px;height:52px;border-radius:16px;background:#FCF7EA33;display:flex;align-items:center;justify-content:center;color:#FCF7EA}
+.ic .g{width:26px;height:26px}
+.ic img{width:52px;height:52px;border-radius:50%}
+.dock{position:absolute;left:14px;right:14px;bottom:30px;height:74px;border-radius:26px;background:#FCF7EA2E;display:flex;justify-content:space-around;align-items:center}
+.busq{position:absolute;left:22px;right:22px;bottom:118px;height:46px;border-radius:23px;background:#FCF7EAE6;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:13px;color:#6B6F68}
+.busq .g{width:20px;height:20px}
+
+/* Tarjeta de juego (TarjetaJuego): borde 2 dp con relieve de 5 dp */
+.tjj{background:#FFFCF3;border:2px solid #CCC8BE;border-bottom-width:5px;border-radius:20px;color:#2B5333}
+/* Widgets */
+.wm{position:absolute;left:14px;right:14px;padding:12px 14px}
+.wm .top{display:flex;align-items:center;gap:10px}
+.wm .top img{width:62px;height:62px;object-fit:contain;flex:none}
+.wm .tx{flex:1;min-width:0;font-family:Roboto,Arial,sans-serif}.wm .tx b{font-size:16px;display:block;line-height:1.25}.wm .tx small{font-size:12.5px;color:#6B6F68;display:block}
+.chp{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#B96F1F;background:#FDE7CF;border-radius:10px;padding:1px 8px 1px 5px;margin-right:4px;font-family:Roboto,Arial,sans-serif}
+.chp .g{width:14px;height:14px;color:#E08A2C}
+.bts{display:flex;gap:8px;margin-top:10px}
+.bw{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:500;font-size:15px;color:#fff;font-family:Roboto,Arial,sans-serif}
+.bw .g{width:20px;height:20px}
+.bw.gs{background:#C0473A}.bw.in{background:#2E7D32}.bw.vz{flex:none;width:44px;background:#E08A2C}.bw.ap{background:#6D9A5A}
+.ws{padding:8px 10px;display:flex;flex-direction:column;gap:7px}
+.ws .r{display:flex;align-items:center;gap:6px;font-family:Roboto,Arial,sans-serif}.ws .r img{width:34px;height:34px;object-fit:contain}.ws .r b{font-size:12.5px;line-height:1.2}
+.ws .bts{margin-top:0;gap:6px}.ws .bw{height:34px;font-size:12.5px}.ws .bw .g{width:16px;height:16px}
+.etq{position:absolute;font-size:11px;font-weight:700;background:#E08A2C;color:#fff;border-radius:10px;padding:1px 9px;z-index:8}
+.lienzo{width:360px;height:800px;border:2px dashed #CCC8BE;border-radius:26px;padding:16px 14px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(160deg,#56A34D33,#2B533322)}
+.lienzo .wm{position:relative;left:0;right:0}
+.lt{font-size:12px;font-weight:700;margin-bottom:-6px}
+
+/* ===== Mini ventana = la pantalla Anotar dentro de una hoja ===== */
+.velo{position:absolute;inset:0;background:#2B53338C;z-index:5}
+.hoja{position:absolute;left:0;right:0;bottom:0;background:#FCF7EA;border-radius:28px 28px 0 0;z-index:6;display:flex;flex-direction:column;overflow:hidden}
+.asa{width:32px;height:4px;border-radius:2px;background:#CCC8BE;align-self:center;margin:14px 0 4px;flex:none}
+.hdr{flex:none;height:48px;display:flex;align-items:center;padding:0 12px 0 24px}
+.hdr b{font-size:18px;flex:1}
+.x{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#2B5333}
+.scr{flex:1;min-height:0;overflow:hidden;position:relative}
+.frm{padding:8px 24px 24px;display:flex;flex-direction:column;gap:24px}
+/* AvatarBurbuja */
+.av{display:flex;align-items:center;gap:8px}.av img{width:56px;height:56px;object-fit:contain;flex:none}
+.glb{background:#FDE7CF;border-radius:4px 20px 20px 20px;padding:12px 14px;font-size:14px;line-height:20px;flex:1}
+/* SelectorTipo */
+.tipo{display:flex;background:#FFFCF3;border:1px solid #CCC8BE99;border-radius:30px;padding:4px}
+.tipo span{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;color:#6B6F68}
+.tipo span.gs{background:#C0473A;color:#fff}.tipo span.in{background:#2E7D32;color:#fff}
+/* BotonDictarVoz */
+.voz{height:68px;border-radius:34px;background:#2B5333;display:flex;align-items:center;gap:14px;padding:0 20px 0 10px;color:#fff;margin-top:-12px}
+.voz .mic{width:48px;height:48px;border-radius:50%;background:#E08A2C;display:flex;align-items:center;justify-content:center}
+.voz .mic .g{width:26px;height:26px}
+.voz b{font-size:16px;display:block;line-height:1.3}.voz small{font-size:13px;opacity:.78;display:block}
+/* Etiquetas y campos */
+.lab{font-size:14px;font-weight:500;padding-left:12px;margin-bottom:6px}
+.campo{height:76px;border-radius:20px;background:#FDF9EE;border:1px solid #CCC8BE;display:flex;align-items:center;gap:10px;padding:0 18px}
+.campo span{font-size:20px;font-weight:700;color:#6B6F68}
+.campo b{font-size:34px;line-height:42px}.campo b.ph{color:#CCC8BE}.campo b.gs{color:#C0473A}.campo b.in{color:#2E7D32}
+.cur{display:inline-block;width:2px;height:34px;background:#C0473A;vertical-align:middle;margin-right:2px}
+.campo.err{border:1.5px solid #C0473A}
+.texto{height:56px;border-radius:20px;background:#FDF9EE;border:1px solid #CCC8BE;display:flex;align-items:center;padding:0 16px;font-size:16px}
+.texto.ph{color:#9A9C95}
+.msj-err{font-size:12px;color:#C0473A;padding:4px 0 0 12px}
+/* SelectorCategoria: 4 por fila, 76 dp de alto */
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ct{height:76px;border-radius:12px;background:#FFFCF3;border:1px solid #CCC8BE;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;text-align:center}
+.ct .g{width:24px;height:24px}
+.ct em{font-style:normal;font-size:11px;font-weight:500;line-height:14px;margin-top:4px;color:#2B5333}
+.ct.on{border-width:2px}
+/* SelectorMedioPago: FilterChips */
+.chips{display:flex;flex-wrap:wrap;gap:4px 8px}
+.chip{height:32px;border-radius:8px;border:1px solid #CCC8BE;background:#FFFCF3;padding:0 16px;display:flex;align-items:center;font-size:16px;font-weight:500;color:#6B6F68}
+.chip.on{background:#B4D5AA;border-color:#6D9A5A;color:#2B5333}
+/* CashinBoton */
+.bt{height:54px;border-radius:27px;background:#6D9A5A;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:16px}
+.bt.sec{background:none;border:1.5px solid #6D9A5A;color:#2B5333}
+.bt .g{width:20px;height:20px}
+.barra-scr{position:absolute;right:3px;width:4px;border-radius:2px;background:#CCC8BE}
+
+/* HojaVoz */
+.hv{position:absolute;left:0;right:0;bottom:0;background:#FCF7EA;border-radius:28px 28px 0 0;z-index:9;padding:0 24px 24px;display:flex;flex-direction:column;gap:16px}
+.hv .cab{display:flex;align-items:center;gap:12px}.hv .cab img{width:52px;height:52px;object-fit:contain}.hv .cab b{font-size:18px;display:block}.hv .cab small{font-size:13px;color:#6B6F68}
+.onda{display:flex;align-items:center;justify-content:center;gap:6px;height:72px}.onda i{width:8px;border-radius:4px;background:#E08A2C}
+.frase{font-size:18px;font-weight:500;text-align:center;min-height:56px;line-height:1.45}
+.ayuda{font-size:13px;color:#6B6F68;text-align:center;margin-top:-6px}
+.dosb{display:flex;gap:12px}.dosb .bt{flex:1}
+
+/* App de chat genérica */
+.chat{position:absolute;inset:0;background:#EFEADB}
+.chat .cb{height:64px;background:#6B6F68;color:#fff;display:flex;align-items:center;gap:10px;padding:26px 14px 0;font-size:15px;font-weight:700}
+.chat .cb i{width:30px;height:30px;border-radius:50%;background:#CCC8BE;display:inline-block}
+.msj{position:absolute;left:12px;right:12px;top:78px;display:flex;flex-direction:column;gap:8px}
+.mg{max-width:72%;padding:8px 12px;border-radius:14px;font-size:13px;background:#fff;color:#333}.mg.yo{align-self:flex-end;background:#DCD8CC}
+.inp{position:absolute;left:10px;right:10px;bottom:24px;height:46px;border-radius:23px;background:#fff;display:flex;align-items:center;padding:0 16px;font-size:13px;color:#9A9C95}
+.burb{position:absolute;width:64px;height:64px;border-radius:50%;background:#FDE7CF;border:3px solid #FFFCF3;box-shadow:0 4px 12px #0005,0 0 0 2px #E08A2C;overflow:hidden;z-index:7}
+.burb img{width:74px;height:74px;object-fit:cover;object-position:50% 15%;margin:-6px 0 0 -8px}
+.equis{position:absolute;left:50%;transform:translateX(-50%);bottom:63px;width:76px;height:76px;border-radius:50%;background:#C0473A;border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;z-index:6}
+.equis .g{width:34px;height:34px}
+.degr{position:absolute;left:0;right:0;bottom:0;height:220px;background:linear-gradient(transparent,#1C1C1A99);z-index:5}
+
+/* Atajos */
+.pop{position:absolute;background:#FCF7EA;border-radius:20px;box-shadow:0 8px 24px #0006;padding:6px 0;width:236px;z-index:7}
+.pop .o{display:flex;align-items:center;gap:12px;padding:0 16px;height:50px;font-size:14.5px;font-weight:500}
+.pop .o+.o{border-top:1px solid #EFEADB}
+.pop .o i{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.pop .o i .g{width:18px;height:18px}
+.sel{box-shadow:0 0 0 4px #FCF7EA,0 0 0 7px #E08A2C}
+
+/* Perfil y Ajustes */
+.cuerpo{position:absolute;top:28px;left:0;right:0;padding:0 16px;display:flex;flex-direction:column;gap:12px}
+.tb{display:flex;align-items:center;gap:10px;height:52px}.tb b{font-size:18px;flex:1}
+.tj{background:#FFFCF3;border:2px solid #CCC8BE;border-bottom-width:5px;border-radius:20px;padding:12px 14px}
+.tj h4{margin:0 0 2px;font-size:15.5px;display:flex;align-items:center;gap:6px}.tj h4 .g{width:20px;height:20px;color:#E08A2C}.tj p{margin:0;font-size:12.5px;color:#6B6F68;line-height:1.4}
+.op{display:flex;align-items:center;gap:12px;padding:10px 0}.op+.op{border-top:1px solid #EFEADB}
+.op>i{width:40px;height:40px;border-radius:50%;background:#FDE7CF;display:flex;align-items:center;justify-content:center;flex:none;color:#B96F1F;overflow:hidden}
+.op>i .g{width:22px;height:22px}.op>i img{width:46px;height:46px;object-fit:cover;object-position:50% 15%}
+.op div{flex:1}.op b{font-size:14px;display:block}.op small{font-size:12px;color:#6B6F68;line-height:1.3;display:block}
+.sw{width:48px;height:28px;border-radius:14px;background:#CCC8BE;position:relative;flex:none}.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.sw.on{background:#6D9A5A}.sw.on i{left:23px}
+.chv{color:#6B6F68}
+.menu{padding:2px 14px}.mi{display:flex;align-items:center;gap:12px;height:48px;font-size:14px}.mi+.mi{border-top:1px solid #EFEADB}.mi>span{flex:none}.mi>span:nth-child(2){flex:1}.mi .g{width:22px;height:22px}
+.nav{position:absolute;left:0;right:0;bottom:0;height:76px;background:#FFFCF3;display:flex;align-items:center;justify-content:space-around;font-size:12px;color:#6B6F68;font-weight:500}
+.ni{display:flex;flex-direction:column;align-items:center;width:62px}.ni.on{color:#2B5333;font-weight:700}.ni .pi{display:flex;width:52px;height:28px;align-items:center;justify-content:center;border-radius:14px}.ni.on .pi{background:#B4D5AA}
+.fab{width:54px;height:54px;border-radius:50%;background:#2B5333;display:flex;align-items:center;justify-content:center;color:#fff}
+.and{background:#F4F4F2;color:#1C1C1A;font-family:Roboto,Arial,sans-serif}
+.and .tb b{font-size:20px;font-weight:500}
+.and .fl{display:flex;align-items:center;gap:14px;padding:14px 18px}
+.and .fl img{width:40px;height:40px;border-radius:50%}
+.and .fl div{flex:1}.and .fl b{font-size:16px;font-weight:500;display:block}.and .fl small{font-size:13px;color:#5f6368}
+.and .sw.on{background:#2B5333}
+.and p{font-size:13px;color:#5f6368;padding:0 18px;line-height:1.5}
+.panel{position:absolute;inset:0;background:#1C1C1AE6;z-index:5;padding:40px 12px 0}
+.qs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.qs span{height:56px;border-radius:18px;background:#FCF7EA26;display:flex;align-items:center;justify-content:center;color:#FCF7EA}
+.ntf{background:#FCF7EA;color:#2B5333;border-radius:20px;padding:12px 14px}
+.nt-a{display:flex;align-items:center;gap:8px;margin-bottom:4px}.nt-a img{width:20px;height:20px;border-radius:50%}.nt-a b{font-size:12.5px;flex:1}.nt-a small{font-size:11.5px;color:#6B6F68}
+.ntf>b{font-size:14.5px;display:block}.ntf p{font-size:12.5px;margin:2px 0 8px}
+.nac{display:flex;gap:18px;font-size:13px;font-weight:700;color:#075D36}
+
+/* Texto */
+.info{display:flex;gap:30px;margin-top:18px;font-size:13.5px;line-height:1.5}.info>div{flex:1}.info ul{margin:4px 0 0;padding-left:18px}
+.info h3{font-size:14px;margin:0;padding:3px 12px;border-radius:12px;display:inline-block;background:#B4D5AA}.info h3.n{background:#FDE7CF}
+.flujo{display:flex;align-items:center;gap:14px;font-size:15px;margin:2px 0 14px}
+.flujo .pz{background:#FFFCF3;border:2px solid #CCC8BE;border-bottom-width:4px;border-radius:16px;padding:6px 14px;font-weight:700}
+.flujo .pz.n{background:#FDE7CF;border-color:#E08A2C}
+.flujo .fl{color:#6B6F68}
+.cmp{border-collapse:collapse;font-size:13px;width:100%;margin-top:6px}.cmp th,.cmp td{border:1px solid #CCC8BE;padding:5px 10px;text-align:left;vertical-align:top}.cmp th{background:#B4D5AA}
+code{font-size:12.5px;background:#EFEADB;border-radius:6px;padding:0 5px}
+</style></head><body>
+
+<!-- ============================================================ PÁGINA 1 -->
+<div class="pag">
+<h1>Anotar rápido · Widget, burbuja de Cashi y atajos</h1>
+<p class="sub">Versión 2: sin emojis (solo los íconos que ya usa la app) y la mini ventana es <b>la misma pantalla «Anotar»</b> que ya existe, abierta como hoja sobre lo que estés usando.</p>
+<div class="flujo">
+  <span class="pz">Widget en el escritorio</span><span class="pz">Burbuja flotante</span><span class="pz">Atajos del ícono</span>
+  <span class="fl" data-i="arrow"></span><span class="pz n">La pantalla «Anotar» en una hoja</span><span class="fl" data-i="arrow"></span><span class="pz">Guardar · «¡Anotado! +10 XP» · se cierra</span>
+</div>
+<div class="fila">
+
+<section><h2>1 · Escritorio con los widgets</h2>
+<div class="tel"><div class="esc">
+  <div class="sb"></div>
+  <div class="hora"><b>9:41</b><small>miércoles, 17 de diciembre</small></div>
+  <div class="tjj wm" style="top:150px">
+    <div class="top"><img src="../../../app/src/main/res/drawable-nodpi/avatar_feliz.webp" alt="Cashi">
+      <div class="tx"><b>¡Vas bien este mes!</b><small>Gastaste Bs 1.240 de Bs 3.500</small>
+      <div style="margin-top:4px"><span class="chp"><span data-i="fuego"></span>5 días</span><span class="chp"><span data-i="estrella"></span>Nivel 4</span></div></div></div>
+    <div class="bts"><span class="bw gs"><span data-i="menos"></span>Gasto</span><span class="bw in"><span data-i="mas"></span>Ingreso</span><span class="bw vz"><span data-i="mic"></span></span></div>
+  </div>
+  <div class="apps" style="top:372px">
+    <div class="app"><span class="ic" data-i="camara"></span>Cámara</div><div class="app"><span class="ic" data-i="mapa"></span>Mapas</div>
+    <div class="tjj ws" style="grid-column:span 2">
+      <div class="r"><img src="../../../app/src/main/res/drawable-nodpi/avatar_feliz.webp" alt=""><b>Anota en<br>un toque</b></div>
+      <div class="bts"><span class="bw gs"><span data-i="menos"></span>Gasto</span><span class="bw in"><span data-i="mas"></span>Ingreso</span></div></div>
+    <div class="app"><span class="ic" data-i="chat"></span>Chat</div><div class="app"><span class="ic" data-i="musica"></span>Música</div>
+    <div class="app"><span class="ic"><img src="../../../app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt=""></span>Cashin</div><div class="app"><span class="ic" data-i="web"></span>Navegador</div>
+  </div>
+  <span class="etq" style="top:142px;right:20px">Mediano 4×2</span>
+  <span class="etq" style="top:364px;right:20px">Chico 2×1</span>
+  <div class="busq"><span data-i="buscar"></span>Buscar</div>
+  <div class="dock"><span class="ic" data-i="tel"></span><span class="ic" data-i="chat"></span><span class="ic" data-i="web"></span><span class="ic" data-i="camara"></span></div>
+</div></div>
+<ul><li><b>Dos tamaños</b>; la persona elige cuál poner y puede estirarlo.</li>
+<li>Funciona <b>con la app cerrada</b>: los botones abren solo la hoja de anotar.</li>
+<li>El micrófono abre la hoja directo en «Te escucho…» (la voz que ya existe).</li>
+<li>Los botones usan los colores del selector Gasto | Ingreso de «Anotar».</li></ul>
+</section>
+
+<section><h2>2 · El widget según el día</h2>
+<div class="lienzo">
+  <span class="lt">Ya anotaste hoy · Cashi feliz</span>
+  <div class="tjj wm">
+    <div class="top"><img src="../../../app/src/main/res/drawable-nodpi/avatar_feliz.webp" alt="">
+      <div class="tx"><b>¡Vas bien este mes!</b><small>Gastaste Bs 1.240 de Bs 3.500</small>
+      <div style="margin-top:4px"><span class="chp"><span data-i="fuego"></span>5 días</span><span class="chp"><span data-i="estrella"></span>Nivel 4</span></div></div></div>
+    <div class="bts"><span class="bw gs"><span data-i="menos"></span>Gasto</span><span class="bw in"><span data-i="mas"></span>Ingreso</span><span class="bw vz"><span data-i="mic"></span></span></div>
+  </div>
+  <span class="lt">Aún no anotas hoy · Cashi preocupado</span>
+  <div class="tjj wm" style="border-color:#E08A2C">
+    <div class="top"><img src="../../../app/src/main/res/drawable-nodpi/avatar_preocupado.webp" alt="">
+      <div class="tx"><b>¡Salva tu racha!</b><small>Anota algo hoy para no perder tus 5 días.</small>
+      <div style="margin-top:4px"><span class="chp"><span data-i="fuego"></span>5 días</span></div></div></div>
+    <div class="bts"><span class="bw gs"><span data-i="menos"></span>Gasto</span><span class="bw in"><span data-i="mas"></span>Ingreso</span><span class="bw vz"><span data-i="mic"></span></span></div>
+  </div>
+  <span class="lt">Gastando más de lo normal · Cashi pensando</span>
+  <div class="tjj wm">
+    <div class="top"><img src="../../../app/src/main/res/drawable-nodpi/avatar_pensando.webp" alt="">
+      <div class="tx"><b>Ojo con el gasto</b><small>Gastaste Bs 3.180 de Bs 3.500</small>
+      <div style="margin-top:4px"><span class="chp"><span data-i="fuego"></span>5 días</span><span class="chp"><span data-i="estrella"></span>Nivel 4</span></div></div></div>
+    <div class="bts"><span class="bw gs"><span data-i="menos"></span>Gasto</span><span class="bw in"><span data-i="mas"></span>Ingreso</span><span class="bw vz"><span data-i="mic"></span></span></div>
+  </div>
+  <span class="lt">Sin sesión iniciada</span>
+  <div class="tjj wm">
+    <div class="top"><img src="../../../app/src/main/res/drawable-nodpi/avatar_pensando.webp" alt="">
+      <div class="tx"><b>Inicia sesión en Cashin</b><small>y anota tus gastos desde aquí</small></div></div>
+    <div class="bts"><span class="bw ap">Abrir Cashin</span></div>
+  </div>
+</div>
+<ul><li>Tarjeta con el mismo borde y relieve de las tarjetas de la app.</li>
+<li>Cashi cambia de pose (imagen fija: <b>los widgets no permiten animaciones</b>).</li>
+<li>«de Bs 3.500» es lo que la app ya proyecta para el mes; sin proyección solo dice cuánto llevas.</li>
+<li>Se actualiza al guardar y cada ~30 min.</li></ul>
+</section>
+
+<section><h2>3 · Atajos del ícono</h2>
+<div class="tel"><div class="esc">
+  <div class="sb"></div>
+  <div class="hora"><b>9:41</b><small>miércoles, 17 de diciembre</small></div>
+  <div class="velo" style="background:#1C1C1A55;z-index:4"></div>
+  <div class="apps" style="top:470px;z-index:6">
+    <div class="app" style="opacity:.4"><span class="ic" data-i="camara"></span>Cámara</div><div class="app" style="opacity:.4"><span class="ic" data-i="mapa"></span>Mapas</div>
+    <div class="app" style="opacity:.4"><span class="ic" data-i="chat"></span>Chat</div><div class="app" style="opacity:.4"><span class="ic" data-i="musica"></span>Música</div>
+    <div class="app"><span class="ic sel" style="border-radius:50%"><img src="../../../app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt=""></span>Cashin</div>
+  </div>
+  <div class="pop" style="left:22px;top:278px">
+    <div class="o"><i style="background:#C0473A" data-i="menos"></i>Anotar gasto</div>
+    <div class="o"><i style="background:#2E7D32" data-i="mas"></i>Anotar ingreso</div>
+    <div class="o"><i style="background:#E08A2C" data-i="mic"></i>Dictar con voz</div>
+  </div>
+  <div class="dock"><span class="ic" data-i="tel"></span><span class="ic" data-i="chat"></span><span class="ic" data-i="web"></span><span class="ic" data-i="camara"></span></div>
+</div></div>
+<ul><li>Mantener presionado el ícono de Cashin muestra <b>3 atajos</b>.</li>
+<li>Cada atajo se puede arrastrar al escritorio como ícono propio.</li>
+<li>Abren la misma hoja de anotar que el widget.</li></ul>
+</section>
+
+<section><h2 class="n">4 · Burbuja sobre cualquier app</h2>
+<div class="tel"><div class="chat">
+  <div class="sb"></div>
+  <div class="cb"><i></i>Grupo de la U</div>
+  <div class="msj">
+    <div class="mg">¿Quién pidió las salteñas?</div>
+    <div class="mg yo">Yo, ya pagué Bs 24 por QR</div>
+    <div class="mg">Te paso mi parte en la tarde</div>
+    <div class="mg yo">Dale</div>
+  </div>
+  <div class="burb" style="right:-12px;top:300px"><img src="../../../app/src/main/res/drawable-nodpi/avatar_feliz.webp" alt="Burbuja de Cashi"></div>
+  <div class="inp">Escribe un mensaje</div>
+</div></div>
+<ul><li>Cashi flota pegado al borde, <b>encima de cualquier app</b> (aquí, un chat).</li>
+<li>Se arrastra a cualquier altura y se acomoda solo al borde más cercano.</li>
+<li>Un toque abre la hoja de anotar sin salir del chat.</li></ul>
+</section>
+
+<section><h2 class="n">5 · Tocas la burbuja: hoja «Anotar»</h2>
+<div class="tel"><div class="chat">
+  <div class="sb"></div>
+  <div class="cb"><i></i>Grupo de la U</div>
+  <div class="velo"></div>
+  <div class="hoja" style="top:44px" data-hoja='{"tipo":"gs","msg":"saludo"}'></div>
+</div></div>
+<ul><li>Es <b>la pantalla «Anotar» tal cual</b>: Cashi, Gasto | Ingreso, Dictar con voz, Monto, Categoría, Medio de pago, Nota y Guardar.</li>
+<li>Solo cambia el marco: hoja desde abajo con ✕ en vez de la barra con flecha.</li>
+<li>La burbuja se esconde mientras anotas y vuelve al cerrar.</li></ul>
+</section>
+</div>
+</div>
+
+<!-- ============================================================ PÁGINA 2 -->
+<div class="pag">
+<h1>La hoja de anotar = la pantalla «Anotar» de la app</h1>
+<p class="sub">Mismos componentes, colores, tamaños y textos que «Anotar» (<code>AnotarContenido</code>, <code>SelectorCategoria</code>, <code>CashinCampoMonto</code>, <code>BotonDictarVoz</code>, <code>HojaVoz</code>, <code>PremioRapido</code>). Se reutilizan, no se copian.</p>
+<div class="fila">
+
+<section><h2>1 · Se abre (gasto)</h2>
+<div class="tel"><div class="esc">
+  <div class="sb"></div>
+  <div class="velo"></div>
+  <div class="hoja" style="top:44px" data-hoja='{"tipo":"gs","msg":"saludo","cursor":true}'></div>
+</div></div>
+<ul><li>Se abre con el cursor en <b>Monto</b> y el teclado numérico (aquí oculto para ver la hoja).</li>
+<li>Cashi guía igual que en «Anotar»: «¿Cuánto fue?», «¿En qué lo gastaste?», «¿Cómo fue el pago?».</li>
+<li>Las <b>10 categorías</b> en la misma grilla de 4 por fila.</li></ul>
+</section>
+
+<section><h2>2 · Lista para guardar</h2>
+<div class="tel"><div class="esc">
+  <div class="sb"></div>
+  <div class="velo"></div>
+  <div class="hoja" style="top:44px" data-hoja='{"tipo":"gs","monto":"24","cat":0,"medio":1,"nota":"Salteñas con el grupo","msg":"listo","scroll":440}'></div>
+</div></div>
+<ul><li>Se desliza igual que «Anotar»; abajo están <b>Nota</b> y <b>Guardar</b>.</li>
+<li>Categoría elegida con borde de su color y fondo suave; medio de pago en verde claro.</li>
+<li>Si falta algo, el mismo texto rojo bajo el campo que en «Anotar».</li></ul>
+</section>
+
+<section><h2>3 · Ingreso</h2>
+<div class="tel"><div class="esc">
+  <div class="sb"></div>
+  <div class="velo"></div>
+  <div class="hoja" style="top:44px" data-hoja='{"tipo":"in","monto":"350","cat":1,"medio":3,"msg":"listo","scroll":170}'></div>
+</div></div>
+<ul><li>Al cambiar a <b>Ingreso</b> la píldora se pinta de verde, el monto también y aparecen las categorías de ingreso.</li>
+<li>Recuerda lo elegido si cambias de tipo, como en «Anotar».</li></ul>
+</section>
+
+<section><h2>4 · Dictar con voz</h2>
+<div class="tel"><div class="esc">
+  <div class="sb"></div>
+  <div class="velo"></div>
+  <div class="hoja" style="top:44px" data-hoja='{"tipo":"gs","msg":"saludo"}'></div>
+  <div class="velo" style="z-index:8"></div>
+  <div class="hv">
+    <div class="asa" style="margin-bottom:0"></div>
+    <div class="cab"><img src="../../../app/src/main/res/drawable-nodpi/avatar_pensando.webp" alt=""><div><b>Te escucho…</b><small>Español (Bolivia)</small></div></div>
+    <div class="onda"><i style="height:18px"></i><i style="height:38px"></i><i style="height:56px"></i><i style="height:30px"></i><i style="height:48px"></i><i style="height:66px"></i><i style="height:40px"></i><i style="height:24px"></i><i style="height:50px"></i><i style="height:28px"></i><i style="height:14px"></i></div>
+    <div class="frase">«gasté veinticuatro bolivianos en salteñas con QR»</div>
+    <div class="ayuda">Di el monto, en qué fue y cómo pagaste.</div>
+    <div class="dosb"><span class="bt sec">Cancelar</span><span class="bt">Listo</span></div>
+  </div>
+</div></div>
+<ul><li>Es la <b>misma hoja «Te escucho…»</b> de «Anotar por voz», encima de la hoja de anotar.</li>
+<li>Al tocar «Listo» llena los campos con el mismo resalte verde y la frase arriba.</li>
+<li><b>Nunca guarda sola</b>: siempre se toca Guardar.</li></ul>
+</section>
+
+<section><h2>5 · ¡Anotado! y se cierra</h2>
+<div class="tel"><div class="esc">
+  <div class="sb"></div>
+  <div class="hora"><b>9:41</b><small>miércoles, 17 de diciembre</small></div>
+  <div class="tjj" style="position:absolute;left:24px;right:24px;bottom:40px;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px">
+    <img src="../../../app/src/main/res/raw/cashi_xp.webp" alt="" style="width:64px;height:64px;object-fit:contain">
+    <span style="flex:1;font-size:16px;font-weight:500">¡Anotado!</span>
+    <span style="font-size:18px;font-weight:700;color:#E08A2C">+10 XP</span>
+  </div>
+  <div class="apps" style="top:372px;opacity:.9">
+    <div class="app"><span class="ic" data-i="camara"></span>Cámara</div><div class="app"><span class="ic" data-i="mapa"></span>Mapas</div>
+    <div class="app"><span class="ic" data-i="chat"></span>Chat</div><div class="app"><span class="ic" data-i="musica"></span>Música</div>
+  </div>
+</div></div>
+<ul><li>Al guardar, la hoja baja y aparece el <b>mismo aviso corto de la app</b> (Cashi, «¡Anotado!», +10 XP) por 2 s.</li>
+<li>Si es la <b>primera anotación del día</b>, sale la misma celebración de racha a pantalla completa.</li>
+<li>Sin internet o sin sesión: los mismos mensajes de error de «Anotar»; sin sesión, lleva a iniciar sesión.</li></ul>
+</section>
+</div>
+</div>
+
+<!-- ============================================================ PÁGINA 3 -->
+<div class="pag">
+<h1>Activar la burbuja de Cashi (opcional, desde Perfil)</h1>
+<p class="sub">Viene apagada. Android pide un permiso especial la primera vez y una notificación fija mientras la burbuja está activa.</p>
+<div class="fila">
+
+<section><h2>1 · Perfil › Anotar rápido</h2>
+<div class="tel">
+  <div class="sb os"></div>
+  <div class="cuerpo">
+    <div class="tb"><b>Perfil</b></div>
+    <div class="menu tj" style="padding:2px 14px">
+      <div class="mi"><span data-i="etiqueta"></span><span>Mis categorías</span><span class="chv" data-i="chev"></span></div>
+      <div class="mi"><span data-i="evento"></span><span>Pagos esperados</span><span class="chv" data-i="chev"></span></div>
+      <div class="mi"><span data-i="gente"></span><span>Deudas</span><span class="chv" data-i="chev"></span></div>
+    </div>
+    <div class="tj">
+      <h4><span data-i="rayo"></span>Anotar rápido</h4><p>Anota un gasto o ingreso sin abrir toda la app.</p>
+      <div class="op" style="margin-top:4px"><i><img src="../../../app/src/main/res/drawable-nodpi/avatar_feliz.webp" alt=""></i><div><b>Burbuja de Cashi</b><small>Flota sobre tus apps; tócala para anotar.</small></div><span class="sw"><i></i></span></div>
+      <div class="op"><i data-i="widget"></i><div><b>Agregar el widget</b><small>Ponlo en tu pantalla de inicio.</small></div><span class="chv" data-i="chev"></span></div>
+      <div class="op"><i data-i="toque"></i><div><b>Atajos del ícono</b><small>Mantén presionado el ícono de Cashin.</small></div></div>
+    </div>
+  </div>
+  <div class="nav"><span class="ni"><span class="pi" data-i="casa"></span>Inicio</span><span class="ni"><span class="pi" data-i="lista"></span>Historial</span><span class="fab" data-i="mas"></span><span class="ni"><span class="pi" data-i="bandera"></span>Metas</span><span class="ni on"><span class="pi" data-i="persona"></span>Perfil</span></div>
+</div>
+<ul><li>Tarjeta nueva en Perfil, debajo del menú actual.</li>
+<li>«Agregar el widget» lo ofrece directo (Android 8+ muestra «¿Agregar a la pantalla de inicio?»).</li>
+<li>Nada más de Perfil cambia.</li></ul>
+</section>
+
+<section><h2>2 · Primera vez: el permiso</h2>
+<div class="tel">
+  <div class="sb os"></div>
+  <div class="velo"></div>
+  <div class="hv" style="z-index:6;gap:14px">
+    <div class="asa" style="margin-bottom:0"></div>
+    <img src="../../../app/src/main/res/drawable-nodpi/avatar_pensando.webp" alt="" style="width:130px;height:130px;object-fit:contain;align-self:center">
+    <div style="font-size:20px;font-weight:700;text-align:center">Un permiso y listo</div>
+    <div style="font-size:14px;text-align:center;line-height:1.5">Para flotar sobre tus otras apps, Android pide activar <b>«Mostrar sobre otras apps»</b> para Cashin. Toca <b>Ir a Ajustes</b>, activa el interruptor y vuelve: la burbuja aparece sola.</div>
+    <div class="dosb"><span class="bt sec">Ahora no</span><span class="bt">Ir a Ajustes</span></div>
+  </div>
+</div>
+<ul><li>Misma hoja que pide el micrófono en «Anotar por voz».</li>
+<li>Si no lo activa, el interruptor queda apagado y no pasa nada más.</li>
+<li>También pide permiso de notificaciones (Android 13+).</li></ul>
+</section>
+
+<section><h2>3 · Ajustes de Android</h2>
+<div class="tel and">
+  <div class="sb os" style="color:#1C1C1A"></div>
+  <div class="cuerpo" style="padding:0">
+    <div class="tb" style="padding:0 16px"><span data-i="atras"></span><b>Mostrar sobre otras apps</b></div>
+    <div class="fl"><img src="../../../app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt=""><div><b>Cashin</b><small>1.0</small></div></div>
+    <div class="fl" style="border-top:1px solid #ddd;border-bottom:1px solid #ddd"><div><b>Permitir mostrar sobre otras apps</b></div><span class="sw on"><i></i></span></div>
+    <p>Permite que esta app se muestre sobre otras apps que estés usando. Esta app podrá ver dónde tocas o cambiar lo que se muestra en la pantalla.</p>
+  </div>
+</div>
+<ul><li>Es la <b>pantalla del sistema</b> (no la diseñamos; cambia según la marca del celular).</li>
+<li>Al volver a Cashin, el interruptor de Perfil queda encendido y aparece la burbuja.</li></ul>
+</section>
+
+<section><h2 class="n">4 · La notificación fija</h2>
+<div class="tel"><div class="esc">
+  <div class="panel">
+    <div class="qs"><span data-i="wifi"></span><span data-i="avion"></span><span data-i="musica"></span><span data-i="camara"></span></div>
+    <div class="ntf">
+      <div class="nt-a"><img src="../../../app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp" alt=""><b>Cashin</b><small>ahora</small></div>
+      <b>Cashi está listo para anotar</b>
+      <p>Toca la burbuja para anotar un gasto o ingreso.</p>
+      <div class="nac"><span>ANOTAR GASTO</span><span>OCULTAR BURBUJA</span></div>
+    </div>
+  </div>
+</div></div>
+<ul><li>Android <b>la exige</b> para que la burbuja no se cierre sola; es discreta (sin sonido).</li>
+<li>Sus botones: «Anotar gasto» y «Ocultar burbuja».</li>
+<li>En Xiaomi, Samsung o Huawei puede hacer falta quitar el ahorro de batería a Cashin; lo explicamos en Perfil si la burbuja desaparece.</li></ul>
+</section>
+
+<section><h2 class="n">5 · Arrastrar para esconderla</h2>
+<div class="tel"><div class="chat">
+  <div class="sb"></div>
+  <div class="cb"><i></i>Grupo de la U</div>
+  <div class="msj">
+    <div class="mg">¿Quién pidió las salteñas?</div>
+    <div class="mg yo">Yo, ya pagué Bs 24 por QR</div>
+    <div class="mg">Te paso mi parte en la tarde</div>
+  </div>
+  <svg width="360" height="800" style="position:absolute;left:0;top:0;z-index:6"><path d="M330 300 C 300 420, 220 560, 190 640" stroke="#FCF7EA" stroke-width="3" stroke-dasharray="6 8" fill="none"/></svg>
+  <div class="degr"></div>
+  <div class="equis" data-i="cerrar"></div>
+  <div class="burb" style="left:148px;bottom:70px"><img src="../../../app/src/main/res/drawable-nodpi/avatar_preocupado.webp" alt=""></div>
+  <div style="position:absolute;left:0;right:0;bottom:30px;text-align:center;color:#fff;font-size:12.5px;font-weight:700;z-index:7">Suelta para ocultar</div>
+</div></div>
+<ul><li>Al arrastrar aparece una <b>✕</b> abajo; soltar encima oculta la burbuja (vibra suave).</li>
+<li>Se vuelve a activar desde Perfil o abriendo Cashin.</li>
+<li>Arrastrar sin soltar en la ✕ solo la mueve de lugar.</li></ul>
+</section>
+</div>
+
+<div class="info">
+<div><h3>Qué cambia respecto de «Anotar»</h3>
+<table class="cmp"><tr><th>«Anotar» hoy</th><th>Hoja de anotar rápido</th></tr>
+<tr><td>Barra con flecha y título «Anotar»</td><td>Asa arriba, título «Anotar» y <b>✕</b></td></tr>
+<tr><td>Dentro de la app</td><td>Encima del escritorio o de otra app</td></tr>
+<tr><td>Al guardar vuelve a la app</td><td>Al guardar se cierra y sigues donde estabas</td></tr>
+<tr><td colspan="2">Todo lo demás es <b>igual</b>: se usa el mismo código de «Anotar».</td></tr></table></div>
+<div><h3 class="n">Necesita tu OK</h3><ul>
+<li><b>Librería nueva:</b> <code>androidx.glance:glance-appwidget</code> (oficial de Google) para el widget.</li>
+<li><b>Permisos nuevos:</b> mostrar sobre otras apps, servicio en primer plano y notificaciones.</li>
+<li><b>Letra del widget:</b> Android no deja usar Poppins dentro de widgets; ahí va la letra del sistema (como en esta maqueta). La hoja y la burbuja sí usan Poppins.</li></ul></div>
+<div><h3>Qué no cambia</h3><ul>
+<li>La pantalla «Anotar», el historial, metas y todo lo demás siguen igual.</li>
+<li>Mismas reglas al guardar: +10 XP (máx. 5 por día) y racha.</li>
+<li>No se agrega nada a la base de datos (sin migraciones nuevas).</li>
+<li>Sin colores nuevos: solo la paleta de Cashin.</li></ul></div>
+</div>
+</div>
+
+<script>
+const P={
+ arrow:"M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z",
+ menos:"M19 13H5v-2h14v2z", mas:"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+ mic:"M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
+ cerrar:"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+ fuego:"M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69z",
+ estrella:"M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+ camara:"M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9z",
+ mapa:"M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z",
+ chat:"M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
+ musica:"M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z",
+ web:"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z",
+ tel:"M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z",
+ buscar:"M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+ wifi:"M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z",
+ avion:"M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z",
+ bateria:"M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z",
+ chev:"M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+ atras:"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+ etiqueta:"M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z",
+ evento:"M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z",
+ gente:"M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+ rayo:"M7 2v11h3v9l7-12h-4l4-8z",
+ widget:"M13 13v8h8v-8h-8zM3 21h8v-8H3v8zM3 3v8h8V3H3zm13.66-1.31L11 7.34 16.66 13l5.66-5.66-5.66-5.65z",
+ toque:"M9 11.24V7.5a2.5 2.5 0 015 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z",
+ casa:"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+ lista:"M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+ bandera:"M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z",
+ persona:"M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+ restaurant:"M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z",
+ bus:"M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z",
+ home:"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+ health:"M19 3H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z",
+ school:"M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z",
+ movie:"M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z",
+ gift:"M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z",
+ more:"M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+ work:"M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z",
+ store:"M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z",
+ laptop:"M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z",
+ family:"M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+ key:"M12.65 10A5.99 5.99 0 007 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 005.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z",
+ trending:"M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z",
+ refund:"M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"
+};
+const ico=n=>`<span class="g"><svg viewBox="0 0 24 24"><path d="${P[n]}"/></svg></span>`;
+const GASTO=[["Alimentación","restaurant","#E08A2C"],["Transporte","bus","#1F6E8C"],["Vivienda","home","#2E7D32"],["Salud","health","#D4829C"],["Educación","school","#4CAF50"],["Entretenimiento","movie","#8E5BA8"],["Ropa y accesorios","gift","#2A9D8F"],["Suscripciones","movie","#5C6BC0"],["Salidas y fiestas","movie","#C9A227"],["Otros gastos","more","#6B6F68"]];
+const INGRESO=[["Sueldo","work","#2E7D32"],["Venta","store","#E08A2C"],["Regalo","gift","#8E5BA8"],["Trabajo extra","laptop","#4CAF50"],["Bonos y aguinaldo","estrella","#C9A227"],["Apoyo familiar","family","#D4829C"],["Alquiler","key","#8D6E63"],["Intereses","trending","#2A9D8F"],["Devoluciones","refund","#5C6BC0"],["Otros ingresos","more","#6B6F68"]];
+const MEDIOS=["Efectivo","QR","Tarjeta","Transferencia","Otro"];
+const MSG={saludo:["¿Cuánto fue? Escríbelo o dímelo con el micrófono.","avatar_feliz.webp","drawable-nodpi"],listo:["¡Listo! Guárdalo y suma XP.","cashi_xp.webp","raw"]};
+function hoja(o){
+  const gs=o.tipo==="gs", cats=gs?GASTO:INGRESO, m=MSG[o.msg];
+  const montoHtml=o.monto?`<b class="${o.tipo}">${o.monto}</b>`:`<b class="ph">${o.cursor?'<span class="cur"></span>':''}0,00</b>`;
+  const catsHtml=cats.map((c,i)=>{const on=i===o.cat;return `<div class="ct${on?' on':''}" style="${on?`border-color:${c[2]};background:${c[2]}2E`:''}"><span style="color:${c[2]};display:flex">${ico(c[1])}</span><em>${c[0]}</em></div>`}).join("");
+  const chips=MEDIOS.map((t,i)=>`<span class="chip${i===o.medio?' on':''}">${t}</span>`).join("");
+  return `<div class="asa"></div><div class="hdr"><b>Anotar</b><span class="x">${ico("cerrar")}</span></div>
+  <div class="scr"><div class="frm" style="transform:translateY(-${o.scroll||0}px)">
+   <div class="av"><img src="../../../app/src/main/res/${m[2]}/${m[1]}" alt=""><div class="glb">${m[0]}</div></div>
+   <div class="tipo"><span class="${gs?'gs':''}">Gasto</span><span class="${gs?'':'in'}">Ingreso</span></div>
+   <div class="voz"><span class="mic">${ico("mic")}</span><div><b>Dictar con voz</b><small>«Gasté 25 Bs en almuerzo con QR»</small></div></div>
+   <div><div class="lab">Monto</div><div class="campo${o.cursor?'':''}" style="${o.cursor?'border:2px solid #6D9A5A':''}"><span>Bs</span>${montoHtml}</div></div>
+   <div><div class="lab">Categoría</div><div class="cats">${catsHtml}</div></div>
+   <div><div class="lab">Medio de pago</div><div class="chips">${chips}</div></div>
+   <div><div class="lab">Nota (opcional)</div><div class="texto${o.nota?'':' ph'}">${o.nota||'Ej.: almuerzo con amigos'}</div></div>
+   <div class="bt">Guardar</div>
+  </div><span class="barra-scr" style="top:${8+(o.scroll||0)/3}px;height:${o.scroll?160:220}px"></span></div>`;
+}
+document.querySelectorAll("[data-hoja]").forEach(e=>e.innerHTML=hoja(JSON.parse(e.dataset.hoja)));
+document.querySelectorAll("[data-i]").forEach(e=>e.insertAdjacentHTML("beforeend",ico(e.dataset.i)));
+document.querySelectorAll(".sb").forEach(e=>e.innerHTML=`<span>9:41</span><span style="display:flex;align-items:center">${ico("wifi")}${ico("bateria")}<span style="margin-left:3px">87%</span></span>`);
+</script>
+</body></html>

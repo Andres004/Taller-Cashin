@@ -41,8 +41,11 @@ import org.ucb.cashin.prediccion.pronosticarSiguienteMes
 import org.ucb.cashin.prediccion.proyectarMesActual
 import org.ucb.cashin.ui.metas.cargarDatosPlan
 import org.ucb.cashin.util.Formato
+import org.ucb.cashin.widget.AlmacenWidget
+import org.ucb.cashin.widget.DatosWidget
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.YearMonth
 
 /** Todo lo que la pantalla de Inicio necesita para dibujarse. */
 data class InicioUiState(
@@ -120,6 +123,8 @@ class InicioViewModel(
     private val ultimoXpVisto: MutableMap<String, Int>,
     /** Recordatorio diario: guarda en el teléfono cuándo fue la última anotación y la racha. */
     private val recordatorio: RecordatorioLocal? = null,
+    /** Anotar rápido: el widget de la pantalla de inicio muestra lo mismo que Inicio. */
+    private val almacenWidget: AlmacenWidget? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(InicioUiState())
@@ -270,6 +275,20 @@ class InicioViewModel(
                     error = null,
                 )
             }
+
+            almacenWidget?.guardar(
+                DatosWidget(
+                    conSesion = true,
+                    racha = perfil.rachaActual,
+                    ultimoRegistro = perfil.ultimoRegistro,
+                    nivel = perfil.nivel,
+                    mes = YearMonth.from(hoy),
+                    gastoMes = gastoDelMes,
+                    referenciaMes = pronosticoMes.esperado.takeIf { pronosticoMes.confianza != Confianza.SIN_DATOS },
+                    gastaMasRapido = pronosticoMes.confianza != Confianza.SIN_DATOS && proyeccion > pronosticoMes.maximo,
+                    moneda = perfil.moneda.name,
+                ),
+            )
         }
     }
 
@@ -291,7 +310,7 @@ class InicioViewModel(
             InicioViewModel(
                 it.perfilRepository, it.resumenRepository, it.planificadoRepository, it.categoriaRepository,
                 it.desafioRepository, it.renovadorDesafios, it.metaRepository, it.ultimoNivelVisto, it.ultimoXpVisto,
-                it.recordatorio,
+                it.recordatorio, it.almacenWidget,
             )
         }
     }

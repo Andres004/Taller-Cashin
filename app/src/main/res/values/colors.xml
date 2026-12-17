@@ -4,4 +4,14 @@
     <color name="crema">#FFFCF7EA</color>
     <!-- Color de acento de la notificación del recordatorio (igual a Naranja de Color.kt). -->
     <color name="naranja">#FFE08A2C</color>
+    <!-- Widget, atajos y burbuja de anotar rápido (los mismos valores de ui/theme/Color.kt). -->
+    <color name="crema_tarjeta">#FFFFFCF3</color>
+    <color name="borde_campo">#FFCCC8BE</color>
+    <color name="naranja_claro">#FFFDE7CF</color>
+    <color name="rojo_gasto">#FFC0473A</color>
+    <color name="verde_ingreso">#FF2E7D32</color>
+    <color name="verde">#FF6D9A5A</color>
+    <color name="blanco">#FFFFFFFF</color>
+    <!-- Negro de Color.kt al 60 %: sombra del texto «Suelta para ocultar» sobre cualquier app. -->
+    <color name="negro_sombra">#991C1C1A</color>
 </resources>

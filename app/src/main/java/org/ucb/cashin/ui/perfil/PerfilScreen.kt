@@ -148,6 +148,7 @@ fun PerfilContenido(
                     TusNumeros(estado.estadisticas, estado.perfil.rachaMaxima)
                     TarjetaAhorrado(estado.estadisticas?.totalAhorrado)
                     MenuPerfil(estado.recordatorio, onOpcion)
+                    TarjetaAnotarRapido()
                 }
             }
 
