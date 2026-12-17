@@ -10,6 +10,7 @@ import org.ucb.cashin.model.EstadoMeta
 import org.ucb.cashin.model.EstadoPlanificado
 import org.ucb.cashin.model.Frecuencia
 import org.ucb.cashin.model.MedioPago
+import org.ucb.cashin.model.Perfil
 import org.ucb.cashin.model.Registro
 import org.ucb.cashin.model.RegistroPlanificado
 import org.ucb.cashin.model.ResumenDeuda
@@ -40,6 +41,9 @@ private const val RACHA_MINIMA_HISTORIA = 2
 
 /** Cuántas monedas (meses con ahorro) entran en el camino de metas. */
 private const val MAX_PASOS_CAMINO = 5
+
+/** Cuántos retos cumplidos se nombran en la historia de logros. */
+private const val MAX_RETOS_LOGROS = 5
 
 /** Las categorías que se muestran con su barra después de la primera. */
 private const val CATEGORIAS_SIGUIENTES = 3
@@ -101,7 +105,7 @@ data class CategoriaDelAnio(
 
 data class HistoriaAnotaciones(
     val total: Int,
-    /** Anotaciones por cada día con al menos una anotación. */
+    /** Anotaciones por cada día de [diasUsando] (o por cada día con anotaciones, si no se pudo leer). */
     val promedioPorDia: BigDecimal,
     val diasUsando: Int?,
     val nivel: Int,
@@ -157,17 +161,36 @@ data class HistoriaMetas(
     val porcentajeEnCurso: Int,
 )
 
+/** Nivel y XP con la misma regla que Perfil (XP_POR_NIVEL por nivel). */
+data class NivelCuenta(val nivel: Int, val xp: Int, val progreso: Float, val xpFaltante: Int) {
+    val siguiente: Int get() = nivel + 1
+}
+
+/** Nivel = xp / XP_POR_NIVEL + 1, como Perfil.nivel; lo que falta, como en Perfil e Inicio. */
+fun nivelDe(xp: Int): NivelCuenta {
+    val porNivel = Perfil.XP_POR_NIVEL
+    val enNivel = xp.coerceAtLeast(0) % porNivel
+    return NivelCuenta(
+        nivel = xp.coerceAtLeast(0) / porNivel + 1,
+        xp = xp,
+        progreso = enNivel / porNivel.toFloat(),
+        xpFaltante = porNivel - enNivel,
+    )
+}
+
 data class HistoriaLogros(
     val desafiosCumplidos: Int,
     /** XP que dieron esos desafíos. */
     val xpDesafios: Int,
-    /** Hasta 3 títulos, del más reciente al más antiguo. */
+    /** Hasta 5 títulos, del más reciente al más antiguo. */
     val titulos: List<String>,
     val deudasSaldadas: Int,
     /** A quién se le terminó de pagar (o quién terminó de pagar) más recientemente. */
     val contraparte: String?,
     /** La más reciente era una deuda que le debían (ya le pagaron), no una que debía. */
     val cobrada: Boolean = false,
+    /** Nivel y XP de la cuenta, para la tarjeta "Tu nivel". */
+    val nivel: NivelCuenta = nivelDe(0),
 )
 
 /** Mañana de 5 a 12, tarde de 12 a 19 y noche de 19 a 5 (hora de Bolivia). */
@@ -202,7 +225,22 @@ data class HistoriaRecords(
     val menor: GastoRecord?,
     val diaMayor: LocalDate,
     val montoDiaMayor: BigDecimal,
-)
+    /** Cuántos gastos se anotaron ese día. */
+    val gastosDiaMayor: Int = 1,
+    /** Qué parte de todo lo gastado en la categoría del récord fue ese gasto. */
+    val porcentajeCategoria: Int = 0,
+    /** Total de gastos del año ÷ cantidad de gastos. */
+    val promedioGasto: BigDecimal = BigDecimal.ZERO,
+    val cantidadGastos: Int = 0,
+) {
+    /** Cuántas veces el promedio es el récord (redondeado). */
+    val vecesPromedio: Int
+        get() = if (promedioGasto.signum() <= 0) 0 else mayor.monto.divide(promedioGasto, 0, RoundingMode.HALF_UP).toInt()
+
+    /** El día de más gasto solo cuenta algo nuevo si no es el mismo gasto récord solo. */
+    val diaDistintoAlRecord: Boolean
+        get() = gastosDiaMayor > 1 || montoDiaMayor.compareTo(mayor.monto) != 0
+}
 
 data class PagosFijos(
     val cantidad: Int,
@@ -247,6 +285,10 @@ data class MetaFutura(
     val ahorroExtra: BigDecimal?,
     /** Cuántas semanas antes llegaría ahorrando [ahorroExtra] más; null si no cambia nada. */
     val semanasAntes: Int?,
+    /** Lo ya ahorrado, de 0 a 100 (como en el camino de metas). */
+    val porcentaje: Int = 0,
+    /** Lo que falta para cumplirla. */
+    val faltante: BigDecimal = BigDecimal.ZERO,
 )
 
 data class HistoriaFuturo(
@@ -397,19 +439,37 @@ fun resumirAnio(datos: DatosResumen): ResumenAnual {
 
 private fun historiaAnotaciones(registros: List<Registro>, diasConAnotacion: Int, datos: DatosResumen): HistoriaAnotaciones? {
     if (registros.isEmpty() || diasConAnotacion == 0) return null
+    val diasUsando = datos.diasUsando?.takeIf { it > 0 }
     val conteo = registros.groupingBy { it.medioPago }.eachCount()
     // Si dos medios empatan, gana el que aparece primero en MedioPago (efectivo, QR...).
     val favorito = conteo.entries.sortedWith(compareByDescending<Map.Entry<MedioPago, Int>> { it.value }.thenBy { it.key.ordinal })
         .first()
     return HistoriaAnotaciones(
         total = registros.size,
-        promedioPorDia = BigDecimal(registros.size).divide(BigDecimal(diasConAnotacion), 1, RoundingMode.HALF_UP),
-        diasUsando = datos.diasUsando?.takeIf { it > 0 },
+        // Los mismos días que muestra la tarjeta "días usando Cashin"; si no se pudieron leer, los días con anotaciones.
+        promedioPorDia = BigDecimal(registros.size).divide(BigDecimal(diasUsando ?: diasConAnotacion), 1, RoundingMode.HALF_UP),
+        diasUsando = diasUsando,
         nivel = datos.nivel,
         xp = datos.xp,
         medioFavorito = favorito.key,
         porcentajeMedio = porcentajeDe(favorito.value, registros.size),
     )
+}
+
+/** Cómo se dice el promedio por día: "Casi 3", "Unas 2" o "1" anotaciones por día. */
+enum class FormaPromedio { CASI, UNAS, EXACTO }
+
+data class PromedioNatural(val forma: FormaPromedio, val cantidad: Int)
+
+/** 2,8 → Casi 3; 2,3 → Unas 2; 2,0 → 2; 1,2 → 1 (con un solo dígito, "unas 1" no suena natural). */
+fun promedioNatural(promedio: BigDecimal): PromedioNatural {
+    val entero = promedio.setScale(0, RoundingMode.DOWN).toInt()
+    val decimales = promedio.subtract(BigDecimal(entero))
+    return when {
+        decimales >= BigDecimal("0.5") -> PromedioNatural(FormaPromedio.CASI, entero + 1)
+        decimales.signum() == 0 || entero <= 1 -> PromedioNatural(FormaPromedio.EXACTO, entero)
+        else -> PromedioNatural(FormaPromedio.UNAS, entero)
+    }
 }
 
 private fun porcentajeDe(parte: Int, total: Int): Int =
@@ -568,10 +628,11 @@ private fun historiaLogros(datos: DatosResumen, anio: Int): HistoriaLogros? {
     return HistoriaLogros(
         desafiosCumplidos = cumplidos.size,
         xpDesafios = cumplidos.sumOf { it.xpRecompensa },
-        titulos = cumplidos.map { it.titulo }.distinct().take(3),
+        titulos = cumplidos.map { it.titulo }.distinct().take(MAX_RETOS_LOGROS),
         deudasSaldadas = saldadas.size,
         contraparte = reciente?.contraparte,
         cobrada = reciente?.tipo == TipoDeuda.ME_DEBEN,
+        nivel = nivelDe(datos.xp),
     )
 }
 
@@ -639,12 +700,18 @@ private fun historiaRecords(registros: List<Registro>, categorias: List<Categori
     val porDia = gastos.groupBy { it.fechaHora.atZone(zona).toLocalDate() }
         .map { (dia, lista) -> dia to lista.fold(BigDecimal.ZERO) { suma, r -> suma + r.monto } }
     val diaMayor = porDia.maxWith(compareBy<Pair<LocalDate, BigDecimal>> { it.second }.thenBy { it.first })
+    val total = gastos.fold(BigDecimal.ZERO) { suma, r -> suma + r.monto }
+    val totalCategoria = gastos.filter { it.categoriaId == mayor.categoriaId }.fold(BigDecimal.ZERO) { suma, r -> suma + r.monto }
     return HistoriaRecords(
         mayor = record(mayor),
         // Con un solo gasto, o si todos costaron lo mismo, no hay "más pequeño" que contar.
         menor = record(menor).takeIf { menor.monto.compareTo(mayor.monto) != 0 },
         diaMayor = diaMayor.first,
         montoDiaMayor = diaMayor.second,
+        gastosDiaMayor = gastos.count { it.fechaHora.atZone(zona).toLocalDate() == diaMayor.first },
+        porcentajeCategoria = mayor.monto.multiply(BigDecimal(100)).divide(totalCategoria, 0, RoundingMode.HALF_UP).toInt(),
+        promedioGasto = total.divide(BigDecimal(gastos.size), 2, RoundingMode.HALF_UP),
+        cantidadGastos = gastos.size,
     )
 }
 
@@ -778,6 +845,8 @@ private fun metaFutura(datos: DatosResumen, pronosticoGastos: Pronostico): MetaF
         fecha = fecha,
         ahorroExtra = extra?.takeIf { semanas != null },
         semanasAntes = semanas,
+        porcentaje = (meta.progreso * 100).toInt().coerceIn(0, 100),
+        faltante = estimacion.faltante,
     )
 }
 
